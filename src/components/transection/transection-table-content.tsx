@@ -1,0 +1,57 @@
+import {
+    Table,
+    TableBody,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+import { TransactionRow } from "@/components/transection/transection-row";
+import { TransectionFilter } from "@/lib/schema/api-response/transection";
+
+
+
+interface Props {
+    transactions: TransectionFilter[];
+    onViewDetails: (transaction: Props['transactions'][number]) => void;
+    onRefund: (transactionId: string) => void;
+    loadingActions: Record<string, 'refund'>;
+}
+
+export function TransectionTableContent({
+    transactions,
+    onViewDetails,
+    onRefund,
+    loadingActions
+}: Props) {
+    return (
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Transaction ID</TableHead>
+                    <TableHead>Card Number</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Shop</TableHead>
+                    <TableHead>Product</TableHead>
+                    <TableHead>Amount</TableHead>
+                    <TableHead>Points Used</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Actions</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {
+                    transactions.map((transaction) => (
+                        <TransactionRow
+                            key={transaction.id}
+                            transaction={transaction}
+                            onRefund={onRefund}
+                            onViewDetails={onViewDetails}
+                            loadingAction={loadingActions[transaction.id] ? transaction.id : undefined}
+                            actionType={loadingActions[transaction.id]} />
+                    ))
+                }
+            </TableBody>
+        </Table>
+    );
+}

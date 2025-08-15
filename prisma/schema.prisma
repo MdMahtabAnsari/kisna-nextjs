@@ -1,0 +1,345 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id             String        @id @default(uuid())
+  email          String        @unique
+  name           String
+  phone          String        @unique
+  userId         String        @unique
+  aadhaarNumber  String?       @unique
+  photo          String?
+  password       String
+  role           Role          @default(USER)
+  status         UserStatus    @default(PENDING)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  shop           Shop?
+  createdById    String?
+  createdBy      User?         @relation("UserCreatedBy", fields: [createdById], references: [id])
+  createdUser    User[]        @relation("UserCreatedBy")
+  approvedById   String?
+  approvedBy     User?         @relation("UserApprovedBy", fields: [approvedById], references: [id])
+  approvedUser   User[]        @relation("UserApprovedBy")
+  card           Card[]        @relation("UserCard")
+  cardCreatedBy  Card[]        @relation("CardCreatedBy")
+  cardApprovedBy Card[]        @relation("CardApprovedBy")
+  documents      Document[]    @relation("UserDocument")
+  logs           Log[]         @relation("UserLog")
+  otp            OTP[]         @relation("OTPUser")
+  recharges      Recharge[]    @relation("RechargePerformedBy")
+  transactions   Transaction[] @relation("TransactionUser")
+  emailVerified  DateTime?
+  address        String?
+}
+
+enum Role {
+  USER
+  ADMIN
+  SHOP_OWNER
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  BLOCKED
+  DELETED
+}
+
+model Shop {
+  id              String               @id @default(uuid())
+  name            String
+  ownerId         String               @unique
+  owner           User                 @relation(fields: [ownerId], references: [id])
+  status          ShopStatus           @default(RUNNING)
+  address         String
+  phone           String
+  email           String
+  description     String?
+  photo           String?
+  rechargeRecords Recharge[]           @relation("RechargePerformedInShop")
+  transactions    Transaction[]        @relation("TransactionShop")
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  workingDays     ShopWorkingDay[]     @relation("ShopWorkingDay")
+  workingHours    ShopWorkingHour[]    @relation("ShopWorkingHour")
+  categoryId      String?
+  category        ShopCategory?        @relation("ShopCategory", fields: [categoryId], references: [id])
+  businessDetails ShopBussinessDetail? @relation("ShopBussinessDetail")
+}
+
+model ShopBussinessDetail {
+  id            String   @id @default(uuid())
+  shopId        String   @unique
+  shop          Shop     @relation("ShopBussinessDetail", fields: [shopId], references: [id])
+  gstNumber     String?  @unique
+  licenseNumber String?  @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ShopWorkingDay {
+  id           String     @id @default(uuid())
+  shopId       String
+  workingDayId String
+  shop         Shop       @relation("ShopWorkingDay", fields: [shopId], references: [id])
+  workingDay   WorkingDay @relation("WorkingDay", fields: [workingDayId], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@unique([shopId, workingDayId])
+}
+
+model WorkingDay {
+  id        String           @id @default(uuid())
+  day       String           @unique
+  shops     ShopWorkingDay[] @relation("WorkingDay")
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
+model ShopWorkingHour {
+  id        String   @id @default(uuid())
+  shopId    String
+  openTime  DateTime
+  closeTime DateTime
+  shop      Shop     @relation("ShopWorkingHour", fields: [shopId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ShopCategory {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  shops     Shop[]   @relation("ShopCategory")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum ShopStatus {
+  RUNNING
+  CLOSED
+}
+
+model Card {
+  id           String        @id @default(uuid())
+  cardNumber   String        @unique
+  cardHolder   String
+  expiryDate   DateTime
+  cvv          String
+  url          String
+  points       Decimal       @default(0) @db.Decimal(10, 2)
+  userId       String
+  user         User          @relation("UserCard", fields: [userId], references: [id])
+  createdById  String
+  createdBy    User          @relation("CardCreatedBy", fields: [createdById], references: [id])
+  approvedById String?
+  approvedBy   User?         @relation("CardApprovedBy", fields: [approvedById], references: [id])
+  status       CardStatus    @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  recharge     Recharge[]    @relation("CardRecharge")
+  transactions Transaction[] @relation("CardTransaction")
+  payments     Payment[]     @relation("CardPayment")
+  type         CardType      @default(STANDARD)
+  notes        String?
+}
+
+enum CardType {
+  STANDARD
+  PREMIUM
+  VIP
+}
+
+enum CardStatus {
+  PENDING
+  ACTIVE
+  BLOCKED
+  EXPIRED
+  REJECTED
+}
+
+model Recharge {
+  id           String   @id @default(uuid())
+  cardId       String
+  card         Card     @relation("CardRecharge", fields: [cardId], references: [id])
+  points       Decimal  @db.Decimal(10, 2)
+  rechargeById String
+  rechargeBy   User     @relation("RechargePerformedBy", fields: [rechargeById], references: [id])
+  shopId       String
+  shop         Shop     @relation("RechargePerformedInShop", fields: [shopId], references: [id])
+  payment      Payment? @relation("PaymentRecharge")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model RechargeExchangeRate {
+  id        String   @id @default(uuid())
+  cardType  CardType @unique
+  points    Decimal  @db.Decimal(10, 2)
+  amount    Decimal  @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id         String        @id @default(uuid())
+  paymentId  String?       @unique
+  orderId    String        @unique
+  amount     Decimal       @db.Decimal(10, 2)
+  status     PaymentStatus @default(PENDING)
+  cardId     String
+  card       Card          @relation("CardPayment", fields: [cardId], references: [id])
+  rechargeId String        @unique
+  recharge   Recharge      @relation("PaymentRecharge", fields: [rechargeId], references: [id])
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+model Transaction {
+  id           String            @id @default(uuid())
+  cardId       String
+  card         Card              @relation("CardTransaction", fields: [cardId], references: [id])
+  productName  String
+  productPrice Decimal           @db.Decimal(10, 2)
+  pointsUsed   Decimal           @db.Decimal(10, 2)
+  shopId       String
+  shop         Shop              @relation("TransactionShop", fields: [shopId], references: [id])
+  status       TransactionStatus @default(PENDING)
+  userId       String
+  user         User              @relation("TransactionUser", fields: [userId], references: [id])
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+}
+
+enum TransactionStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+model Document {
+  id        String       @id @default(uuid())
+  url       String       @unique
+  type      DocumentType
+  userId    String
+  user      User         @relation("UserDocument", fields: [userId], references: [id])
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  @@unique([userId,type])
+}
+
+enum DocumentType {
+  PHOTO
+  AADHAAR_FRONT
+  AADHAAR_BACK
+}
+
+model Log {
+  id            String     @id @default(uuid())
+  entityType    EntityType
+  entityId      String
+  logType       LogType
+  description   String?
+  performedById String?
+  performedBy   User?      @relation("UserLog", fields: [performedById], references: [id])
+  beforeChange  Json?
+  afterChange   Json?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+enum EntityType {
+  USER
+  SHOP
+  CARD
+  TRANSACTION
+  RECHARGE
+  DOCUMENT
+  OTP
+  LOG
+  PAYMENT
+  VERIFICATION_TOKEN
+  SHOP_CATEGORY
+  SHOP_WORKING_DAY
+  SHOP_WORKING_HOUR
+  SHOP_BUSINESS_DETAIL
+  RECHARGE_EXCHANGE_RATE
+  WORKING_DAY
+}
+
+enum LogType {
+  CREATE
+  UPDATE
+  DELETE
+  APPROVE
+  LOGIN
+  BLOCK
+  UNBLOCK
+  // Add these based on your schema:
+  REJECT          // For rejecting cards, users, shops
+  RECHARGE        // For card recharge operations
+  TRANSACTION     // For purchase transactions
+  PAYMENT         // For payment processing
+  EXPIRE          // For card expiration
+  REFUND          // For transaction/payment refunds
+  VERIFY          // For email/phone verification
+  PASSWORD_RESET  // For password reset operations
+  STATUS_CHANGE   // For general status changes
+  LOGOUT          // For user logout tracking
+  // Add scheduled operation types
+  SCHEDULED_UPDATE    // For any scheduled updates
+  AUTO_EXPIRE        // For automatic expiration
+  SCHEDULED_CLEANUP  // For data cleanup jobs
+  SYSTEM_UPDATE      // For system-initiated updates
+
+}
+
+model OTP {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation("OTPUser", fields: [userId], references: [id])
+  method    OTPMethod
+  otp       String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  isUsed    Boolean   @default(false)
+}
+
+enum OTPMethod {
+  SMS
+  EMAIL
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}

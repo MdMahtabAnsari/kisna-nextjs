@@ -1,0 +1,89 @@
+import { NextAuthOptions } from "next-auth";
+import CredentialsProvider from "next-auth/providers/credentials";
+import { prisma } from "@/lib/db/prisma";
+import { Role } from "@/lib/schema/auth";
+import bcrypt from 'bcryptjs'
+
+
+export const authOptions: NextAuthOptions = {
+    providers: [
+        CredentialsProvider({
+            id: "credentials",
+            name: "Credentials",
+            credentials: {
+                userId: { label: "userId", type: "text", placeholder: "userId" },
+                password: { label: "Password", type: "password", placeholder: "Password" }
+            },
+            async authorize(credentials) {
+                if (!credentials?.userId || !credentials?.password) {
+                    throw new Error("UserId and password are required");
+                }
+                const user = await prisma.user.findFirst({
+                    where: {
+                        userId: credentials.userId
+                    }
+                });
+                if (!user) {
+                    throw new Error("User not found");
+                }
+                if (user.status !== "APPROVED") {
+                    throw new Error(`User is not approved. Current status: ${user.status}`);
+                }
+                const isValid = await bcrypt.compare(credentials.password, user.password);
+                if (!isValid) {
+                    throw new Error("Invalid credentials");
+                }
+                return {
+                    id: user.id,
+                    name: user.name,
+                    email: user.email,
+                    phone: user.phone,
+                    userId: user.userId,
+                    photo: user.photo,
+                    role: user.role,
+                    status: user.status,
+                };
+            }
+        }),
+    ],
+    pages: {
+        signIn: "/auth/signin",
+        signOut: "/auth/signout",
+    },
+    session: {
+        strategy: "jwt",
+        maxAge: 7 * 24 * 60 * 60, // 7 days
+        updateAge: 60 * 60, // 1 hour
+    },
+    secret: process.env.NEXTAUTH_SECRET,
+    callbacks: {
+        async signIn() {
+            return true;
+        },
+
+        async jwt({ token, user }) {
+            if (user) {
+                token.id = user.id;
+                token.name = user.name;
+                token.email = user.email;
+                token.phone = user.phone;
+                token.userId = user.userId;
+                token.photo = user.photo;
+                token.role = user.role;
+            }
+            return token;
+        },
+        async session({ session, token }) {
+            if (token) {
+                session.user.id = token.id as string;
+                session.user.name = token.name as string;
+                session.user.email = token.email as string;
+                session.user.phone = token.phone as string;
+                session.user.userId = token.userId as string;
+                session.user.photo = token.photo as string;
+                session.user.role = token.role as Role;
+            }
+            return session;
+        }
+    }
+}
