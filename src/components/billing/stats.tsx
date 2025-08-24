@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { getTodayAvgPercentageChange, getTodayRevenuePercentageChange, getTodayTransactionCountPercentageChange } from "@/lib/api/transection";
 import { getActiveShopCount } from "@/lib/api/shop";
-import { IndianRupee, ShoppingCart, Store, BarChart3, TrendingUp, Users } from "lucide-react";
+import { IndianRupee, ShoppingCart, Store, BarChart3, TrendingUp, Users,TrendingDown } from "lucide-react";
 import { StatsCard, StatsCardSkeleton } from "@/components/billing/stats-card";
 import { TransectionCountTodayPercentageChangeSchema, AvgTransectionAmountPercentageChange, TransectionPercentageChangeSchema } from "@/lib/schema/api-response/transection";
 import { toast } from 'sonner'
@@ -59,8 +59,8 @@ export function Stats() {
                 prefix="₹"
                 formatValue={true}
                 change={{
-                    value: `${transectionPercentageChange.percentageChange}%`,
-                    icon: TrendingUp,
+                    value: `${transectionPercentageChange.percentageChange.toFixed(2)}%`,
+                    icon: transectionPercentageChange.percentageChange > 0 ? TrendingUp : TrendingDown,
                     color: "text-green-600",
                     label: "from yesterday"
                 }}
@@ -73,8 +73,8 @@ export function Stats() {
                 icon={ShoppingCart}
                 iconColor="text-blue-600"
                 change={{
-                    value: `${transectionCount.percentageChange}%`,
-                    icon: TrendingUp,
+                    value: `${transectionCount.percentageChange.toFixed(2)}%`,
+                    icon: transectionCount.percentageChange > 0 ? TrendingUp : TrendingDown,
                     color: "text-blue-600",
                     label: "from yesterday"
                 }}
@@ -100,8 +100,8 @@ export function Stats() {
                 iconColor="text-orange-600"
                 prefix="₹"
                 change={{
-                    value: `${avgTransectionAmount.percentageChange}%`,
-                    icon: TrendingUp,
+                    value: `${avgTransectionAmount.percentageChange.toFixed(2)}%`,
+                    icon: avgTransectionAmount.percentageChange > 0 ? TrendingUp : TrendingDown,
                     color: "text-orange-600",
                     label: "from yesterday"
                 }}

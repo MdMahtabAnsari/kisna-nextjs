@@ -50,7 +50,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                 shopId: parsedShopId.data.id
             },
             _avg: {
-                total:true
+                total: true
             }
         });
         const todayAmount = await prisma.transaction.aggregate({
@@ -62,7 +62,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                 }
             },
             _avg: {
-               total:true
+                total: true
             }
         });
         const lastDayAmount = await prisma.transaction.aggregate({
@@ -74,7 +74,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
                 }
             },
             _avg: {
-                total:true
+                total: true
             }
         });
         const todayTotal = todayAmount._avg.total ? Number(todayAmount._avg.total) : 0;

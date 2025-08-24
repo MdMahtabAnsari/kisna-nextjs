@@ -13,13 +13,6 @@ export default function NewTransaction() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">
-          <Button
-            variant="outline"
-            onClick={() => router.back()}
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Back
-          </Button>
           <div>
             <h1 className="text-3xl font-bold text-gray-900">New Transaction</h1>
             <p className="text-gray-600">Process a new customer transaction</p>

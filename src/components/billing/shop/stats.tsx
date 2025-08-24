@@ -67,7 +67,7 @@ export function Stats({ shopId }: { shopId: string }) {
                         iconColor={transactionPercentageChange.totalRevenue > 0 ? "text-green-600" : "text-red-600"}
                         prefix="₹"
                         change={{
-                            value: `${transactionPercentageChange.percentageChange}%`,
+                            value: `${transactionPercentageChange.percentageChange.toFixed(2)}%`,
                             icon: transactionPercentageChange.percentageChange > 0 ? TrendingUp : TrendingDown,
                             color: transactionPercentageChange.percentageChange > 0 ? "text-green-600" : "text-red-600",
                             label: "from yesterday"
@@ -84,9 +84,8 @@ export function Stats({ shopId }: { shopId: string }) {
                         value={transactionCount.totalTransections}
                         icon={ShoppingCart}
                         iconColor={transactionCount.percentageChange > 0 ? "text-green-600" : "text-red-600"}
-                        prefix="₹"
                         change={{
-                            value: `${transactionCount.percentageChange}%`,
+                            value: `${transactionCount.percentageChange.toFixed(2)}%`,
                             icon: transactionCount.percentageChange > 0 ? TrendingUp : TrendingDown,
                             color: transactionCount.percentageChange > 0 ? "text-green-600" : "text-red-600",
                             label: "from yesterday"
@@ -105,7 +104,7 @@ export function Stats({ shopId }: { shopId: string }) {
                         iconColor={avgtransactionAmount.percentageChange > 0 ? "text-green-600" : "text-red-600"}
                         prefix="₹"
                         change={{
-                            value: `${avgtransactionAmount.percentageChange}%`,
+                            value: `${avgtransactionAmount.percentageChange.toFixed(2)}%`,
                             icon: avgtransactionAmount.percentageChange > 0 ? TrendingUp : TrendingDown,
                             color: avgtransactionAmount.percentageChange > 0 ? "text-green-600" : "text-red-600",
                             label: "from yesterday"
