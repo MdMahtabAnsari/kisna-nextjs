@@ -166,3 +166,75 @@ export const getTodayAvgPercentageChange = async (): Promise<ApiResponseSchema> 
         };
     }
 };
+
+export const getTodayRevenuePercentageChangeWithShopId = async (shopId: string): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get(`/api/admin/transections/revenue/percentage-change/today/${shopId}`);
+        return response.data;
+    } catch (error) {
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+};
+
+export const getTodayTransectionCountPercentageChangeWithShopId = async (shopId: string): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get(`/api/admin/transections/count/total/today/percentage-change/${shopId}`);
+        return response.data;
+    } catch (error) {
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+};
+
+export const getTodayAvgPercentageChangeWithShopId = async (shopId: string): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get(`/api/admin/transections/amounts/average/today/percentage-change/${shopId}`);
+        return response.data;
+    } catch (error) {
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+};
+
+export const getUniqueUsersCountWithShopId = async (shopId: string): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get(`/api/admin/transections/count/users/unique/${shopId}`);
+        return response.data;
+    } catch (error) {
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+};

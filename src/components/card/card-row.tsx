@@ -5,36 +5,34 @@ import { TableCell, TableRow } from '@/components/ui/table'
 import { Eye, Edit, MoreHorizontal } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { CardSchema } from '@/lib/schema/api-response/card'
-import { CardStatusEnum } from '@/lib/schema/card'
 import { Badge } from '@/components/ui/badge'
-
+import { CardTypeEnum } from '@/lib/schema/card'
+import { getStatusBadge } from '@/components/recharge/recharge-row'
 
 interface CardRowProps {
     card: CardSchema
     onApproveCard: (cardId: string, shouldBlock: boolean) => void
 }
+export const getCardTypeBadge = (type:CardTypeEnum) => {
+    switch (type) {
+        case "STANDARD":
+            return <Badge variant="default" className="bg-blue-500">Standard</Badge>
+        case "PREMIUM":
+            return <Badge variant="secondary">Premium</Badge>
+        case "VIP":
+            return <Badge variant="destructive">VIP</Badge>
+        default:
+            return <Badge variant="outline">{type}</Badge>
+    }
+};
 
 export function CardRow({ card, onApproveCard }: CardRowProps) {
     const router = useRouter()
-    const getStatusBadge = (status: CardStatusEnum) => {
-        switch (status) {
-            case "ACTIVE":
-                return <Badge variant="default" className="bg-green-500">Active</Badge>
-            case "PENDING":
-                return <Badge variant="secondary">Pending</Badge>
-            case "BLOCKED":
-                return <Badge variant="destructive">Blocked</Badge>
-            case "EXPIRED":
-                return <Badge variant="outline">Expired</Badge>
-            default:
-                return <Badge variant="outline">{status}</Badge>
-        }
-    }
 
     return (
         <TableRow key={card.id}>
             <TableCell className="font-mono">
-                {card.cardNumber.replace(/(\d{4})(?=\d)/g, '$1-')}
+                {card.cardNumber}
             </TableCell>
             <TableCell>
                 <div>
@@ -42,6 +40,7 @@ export function CardRow({ card, onApproveCard }: CardRowProps) {
                 </div>
             </TableCell>
             <TableCell>{(card.points || 0).toLocaleString()}</TableCell>
+            <TableCell>{getCardTypeBadge(card.type)}</TableCell>
             <TableCell>{getStatusBadge(card.status)}</TableCell>
             <TableCell>{new Date(card.createdAt).toLocaleDateString('en-IN', {
                 year: 'numeric',
@@ -51,7 +50,7 @@ export function CardRow({ card, onApproveCard }: CardRowProps) {
             })}</TableCell>
             <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
-                    <Button
+                    {/* <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => router.push(`/admin/cards/${card.id}`)}
@@ -68,10 +67,11 @@ export function CardRow({ card, onApproveCard }: CardRowProps) {
                     <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => onApproveCard(card.id, card.status !== "BLOCKED")}
+                        onClick={() => onApproveCard(card.id, card.status === "ACTIVE")}
                     >
                         <MoreHorizontal className="h-4 w-4" />
-                    </Button>
+                    </Button> */}
+                    upcoming feature
                 </div>
             </TableCell>
         </TableRow>

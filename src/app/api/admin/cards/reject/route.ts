@@ -3,6 +3,11 @@ import { prisma } from "@/lib/db/prisma";
 import { ApiResponseSchema } from "@/lib/schema/api-response/api-response";
 import { getToken } from "next-auth/jwt";
 import { idObj } from "@/lib/schema/common";
+import { RejectCardEmail } from '../../../../../../emails/reject-card';
+import { render } from "@react-email/components";
+import { sendEmail } from "@/lib/mail";
+import * as React from "react";
+
 
 export async function PUT(request: NextRequest): Promise<NextResponse<ApiResponseSchema>> {
     try {
@@ -27,9 +32,9 @@ export async function PUT(request: NextRequest): Promise<NextResponse<ApiRespons
             }, { status: 403 });
         }
 
-        const body= await request.json();
+        const body = await request.json();
         const parsedBody = idObj.safeParse(body);
-        if(!parsedBody.success) {
+        if (!parsedBody.success) {
             return NextResponse.json({
                 message: `Invalid request body: ${parsedBody.error.message}`,
                 status: "error",
@@ -60,7 +65,7 @@ export async function PUT(request: NextRequest): Promise<NextResponse<ApiRespons
             }, { status: 400 });
         }
         if (isCardExists.expiryDate < new Date()) {
-            const expiredCard =await prisma.card.update({
+            const expiredCard = await prisma.card.update({
                 where: { id },
                 data: { status: 'EXPIRED' }
             });
@@ -98,6 +103,26 @@ export async function PUT(request: NextRequest): Promise<NextResponse<ApiRespons
             }
         });
 
+        const cardWithDetails = await prisma.card.findUnique({
+            where: { id },
+            select: {
+                cardNumber: true,
+                user: {
+                    select: {
+                        name: true,
+                        email: true
+                    }
+                }
+            }
+        });
+        if (cardWithDetails) {
+            const body = await render(React.createElement(RejectCardEmail, { name: cardWithDetails.user.name, cardNo: cardWithDetails.cardNumber }));
+            await sendEmail({
+                to: cardWithDetails.user.email,
+                subject: "Your Kisna-Card has been Rejected",
+                html: body
+            });
+        }
         return NextResponse.json({
             message: "Card rejected successfully",
             status: "success",

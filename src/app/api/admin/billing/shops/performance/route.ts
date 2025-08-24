@@ -73,7 +73,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
         const shopWiseDetails = await Promise.all(shops.map(async (shop) => {
             const todayRevenue = await prisma.transaction.aggregate({
                 _sum: {
-                    productPrice: true
+                    total:true
                 },
                 where: {
                     shopId: shop.id,
@@ -86,7 +86,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             });
             const monthRevenue = await prisma.transaction.aggregate({
                 _sum: {
-                    productPrice: true
+                    total:true
                 },
                 where: {
                     shopId: shop.id,
@@ -120,8 +120,8 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             });
             return {
                 ...shop,
-                todayRevenue: todayRevenue._sum.productPrice ? Number(todayRevenue._sum.productPrice) : 0,
-                monthRevenue: monthRevenue._sum.productPrice ? Number(monthRevenue._sum.productPrice) : 0,
+                todayRevenue: todayRevenue._sum.total ? Number(todayRevenue._sum.total) : 0,
+                monthRevenue: monthRevenue._sum.total ? Number(monthRevenue._sum.total) : 0,
                 todayTransactionCount,
                 lastTransaction:lastTransaction?.createdAt?lastTransaction?.createdAt:null
             }

@@ -1,7 +1,7 @@
 "use client";
 import { ErrorBoundary } from "react-error-boundary";
 import { ErrorFallback } from "@/components/error-fallback";
-import Image from "next/image";
+import { CldImage } from 'next-cloudinary';
 
 
 interface Props {
@@ -14,11 +14,13 @@ interface Props {
 export function CardImage({ src, alt, width, height }: Props) {
     return (
         <ErrorBoundary FallbackComponent={ErrorFallback}>
-            <Image
+            <CldImage
                 src={src}
                 alt={alt}
                 width={width}
                 height={height}
+                className="rounded-md w-full h-full"
+                crop="fit"
             />
         </ErrorBoundary>
     );

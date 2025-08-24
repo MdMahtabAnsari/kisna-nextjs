@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation'
 import { CardsTable } from '@/components/card/pending/card-table'
 import { Header } from '@/components/header'
+import { ArrowLeft } from 'lucide-react';
 
 
 export default function PendingCardsPage() {
@@ -14,9 +15,16 @@ export default function PendingCardsPage() {
       <Header
         title="Pending Cards"
         subtitle="Review and manage pending card applications"
-        onBack={() => router.push('/admin/cards')}
+        actions={
+          [
+            {
+              label: "Back to Cards",
+              onClick: () => router.push('/admin/cards'),
+              icon: ArrowLeft
+            }
+          ]
+        }
       />
-
       {/* Main Content */}
       <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <CardsTable />

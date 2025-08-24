@@ -131,6 +131,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             },
             skip: (pageInt - 1) * limitInt,
             take: limitInt,
+            orderBy:{
+                createdAt: 'desc'
+            },
             select: {
                 id: true,
                 cardNumber: true,

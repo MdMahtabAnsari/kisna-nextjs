@@ -149,7 +149,7 @@ export function UserTable() {
                 <CardTitle>
                     <div className="flex items-center justify-between">
                         <h2 className="text-lg font-medium">All Users ({users?.pagination?.totalItems || 0})</h2>
-                        <Button onClick={() => router.push('/admin/users/create')} className="ml-4"><Plus className="h-4 w-4 mr-2" />
+                        <Button onClick={() => router.push('/admin/users/new')} className="ml-4"><Plus className="h-4 w-4 mr-2" />
                             Add User</Button>
                     </div>
                 </CardTitle>

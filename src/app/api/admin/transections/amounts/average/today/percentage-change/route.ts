@@ -34,7 +34,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
         const lastDayEnd = endOfDay(subDays(now, 1));
         const totalAmount = await prisma.transaction.aggregate({
             _avg: {
-                productPrice: true
+                total: true
             }
         });
         const todayAmount = await prisma.transaction.aggregate({
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }
             },
             _avg: {
-                productPrice: true
+                total: true
             }
         });
         const lastDayAmount = await prisma.transaction.aggregate({
@@ -56,22 +56,22 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }
             },
             _avg: {
-                productPrice: true
+                total: true
             }
         });
-        const todayProductPrice = todayAmount._avg.productPrice ? Number(todayAmount._avg.productPrice) : 0;
-        const lastDayProductPrice = lastDayAmount._avg.productPrice ? Number(lastDayAmount._avg.productPrice) : 0;
+        const todayTotal = todayAmount._avg.total ? Number(todayAmount._avg.total) : 0;
+        const lastDayTotal = lastDayAmount._avg.total ? Number(lastDayAmount._avg.total) : 0;
 
-        const percentageChange = lastDayProductPrice > 0
-            ? ((todayProductPrice - lastDayProductPrice) / lastDayProductPrice) * 100
-            : (todayProductPrice > 0 ? 100 : 0);
+        const percentageChange = lastDayTotal > 0
+            ? ((todayTotal - lastDayTotal) / lastDayTotal) * 100
+            : (todayTotal > 0 ? 100 : 0);
 
         return NextResponse.json({
             message: "Today's transaction amount statistics retrieved successfully",
             status: "success",
             isOperational: true,
             data: {
-                totalAmount: totalAmount._avg.productPrice ? Number(totalAmount._avg.productPrice) : 0,
+                totalAmount: totalAmount._avg.total ? Number(totalAmount._avg.total) : 0,
                 percentageChange
             },
             statusCode: 200

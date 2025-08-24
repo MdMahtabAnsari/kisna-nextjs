@@ -1,7 +1,7 @@
 import { apiClient } from "./api";
 import { ApiResponseSchema } from "@/lib/schema/api-response/api-response";
 import { AxiosError } from "axios";
-import { ShopFilter } from "@/lib/schema/shop";
+import { ShopFilter,CreateShopSchema,BussinessIdentifier,ShopIdentifier } from "@/lib/schema/shop";
 import { IdObj } from "@/lib/schema/common";
 
 
@@ -107,6 +107,103 @@ export const getAllShopsWithIdAndName = async (): Promise<ApiResponseSchema> => 
         return response.data;
     } catch (error) {
         console.error('Error fetching all shops with ID and name:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+}
+
+export const getAllActiveShopsWithIdAndName = async (): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get('/api/admin/shops/all/active');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching all active shops with ID and name:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+}
+
+export const getAllActiveShopOwnerWithNameAndId = async():Promise<ApiResponseSchema>=>{
+    try {
+        const response = await apiClient.get('/api/admin/shops/all/shop-owners');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching all active shop owners with name and ID:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+
+}
+
+export const createShop = async (body: CreateShopSchema): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.post('/api/admin/shops/create', body);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating shop:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+}
+
+
+export const isShopBussinessAvailable = async (params: BussinessIdentifier): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get('/api/admin/shops/is-bussiness-details-available', { params });
+        return response.data;
+    } catch (error) {
+        console.error('Error checking shop business availability:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+}
+
+export const isShopAvailable = async (params: ShopIdentifier): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get('/api/admin/shops/is-available', { params });
+        return response.data;
+    } catch (error) {
+        console.error('Error checking shop availability:', error);
         if (error instanceof AxiosError) {
             return error.response?.data as ApiResponseSchema;
         }

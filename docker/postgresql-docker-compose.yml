@@ -1,0 +1,18 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:latest
+    container_name: kisna_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: kisna_user
+      POSTGRES_PASSWORD: kisna_pass
+      POSTGRES_DB: kisna_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./database:/docker-entrypoint-initdb.d
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:

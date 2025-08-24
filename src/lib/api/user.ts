@@ -1,7 +1,7 @@
 import { apiClient } from "./api";
 import { ApiResponseSchema } from "@/lib/schema/api-response/api-response";
 import { AxiosError } from "axios";
-import { UserFilter } from "@/lib/schema/user";
+import { UserFilter,CreateUserSchema,IdentifierObj } from "@/lib/schema/user";
 import { IdObj } from "@/lib/schema/common";
 
 export const getUsersCountWithPercentageChange = async (): Promise<ApiResponseSchema> => {
@@ -88,6 +88,65 @@ export const approveUser = async (body: IdObj): Promise<ApiResponseSchema> => {
         return response.data;
     } catch (error) {
         console.error('Error approving user:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        }
+    }
+}
+
+export const createUser = async (body: CreateUserSchema): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.post('/api/admin/users/create', body);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating user:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        }
+    }
+}
+
+export const getUsersWithoutActiveCard = async (): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get('/api/cards/users/active-without-card');
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching users without active card:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        }
+    }
+}
+
+export const isIdentifierAvailable = async (params: IdentifierObj): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.get('/api/users/is-available', {
+           params
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error checking identifier availability:', error);
         if (error instanceof AxiosError) {
             return error.response?.data as ApiResponseSchema;
         }

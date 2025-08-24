@@ -21,6 +21,7 @@ export function CardsTableContent({
                         <TableHead>Card Number</TableHead>
                         <TableHead>Customer</TableHead>
                         <TableHead>Points</TableHead>
+                        <TableHead>Type</TableHead>
                         <TableHead>Status</TableHead>
                         <TableHead>Created</TableHead>
                         <TableHead className="text-right">Actions</TableHead>

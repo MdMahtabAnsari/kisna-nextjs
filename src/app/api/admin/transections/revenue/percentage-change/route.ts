@@ -37,7 +37,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 status: 'COMPLETED'
             },
             _sum: {
-                productPrice: true
+                total: true
             }
         });
 
@@ -50,7 +50,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }
             },
             _sum: {
-                productPrice: true
+                total: true
             }
         });
         const lastMonthRevenue = await prisma.transaction.aggregate({
@@ -62,15 +62,15 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }
             },
             _sum: {
-                productPrice: true
+                total: true
             }
         });
-        const lastMonthProductPrice = lastMonthRevenue._sum.productPrice ? Number(lastMonthRevenue._sum.productPrice) : 0;
-        const thisMonthProductPrice = thisMonthRevenue._sum.productPrice ? Number(thisMonthRevenue._sum.productPrice) : 0;
+        const lastMonthTotal = lastMonthRevenue._sum.total ? Number(lastMonthRevenue._sum.total) : 0;
+        const thisMonthTotal = thisMonthRevenue._sum.total ? Number(thisMonthRevenue._sum.total) : 0;
 
-        const percentageChange = lastMonthProductPrice > 0
-            ? ((thisMonthProductPrice - lastMonthProductPrice) / lastMonthProductPrice) * 100
-            : (thisMonthProductPrice > 0 ? 100 : 0);
+        const percentageChange = lastMonthTotal > 0
+            ? ((thisMonthTotal - lastMonthTotal) / lastMonthTotal) * 100
+            : (thisMonthTotal > 0 ? 100 : 0);
 
 
         return NextResponse.json({
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             status: "success",
             isOperational: true,
             data: {
-                totalRevenue: totalRevenue._sum.productPrice ? Number(totalRevenue._sum.productPrice) : 0,
+                totalRevenue: totalRevenue._sum.total ? Number(totalRevenue._sum.total) : 0,
                 percentageChange
             },
             statusCode: 200

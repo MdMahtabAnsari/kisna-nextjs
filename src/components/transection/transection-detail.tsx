@@ -7,17 +7,19 @@ import { getStatusBadge } from "@/components/recharge/recharge-row";
 
 interface TransactionDetailProps {
     transection: TransectionFilter;
-    onRefund: (transactionId: string) => void;
+    onRefund?: (transactionId: string) => void;
     onClose?: () => void;
+    showRefundButton?: boolean;
 }
 
 export function TransectionDetail({
     transection,
     onRefund,
-    onClose
+    onClose,
+    showRefundButton
 }: TransactionDetailProps) {
     const handleRefund = () => {
-        onRefund(transection.id);
+        onRefund?.(transection.id);
         onClose?.();
     };
 
@@ -84,10 +86,14 @@ export function TransectionDetail({
                         <label className="text-sm text-gray-600">Point Used</label>
                         <p className="font-medium text-red-600">{transection.pointsUsed} pts</p>
                     </div>
+                    <div>
+                        <label className="text-sm text-gray-600">Quantity</label>
+                        <p className="font-medium">{transection.quantity}</p>
+                    </div>
                 </div>
             </div>
 
-            {transection.status === 'COMPLETED' && (
+            {transection.status === 'COMPLETED' && showRefundButton && (
                 <div className="flex justify-end pt-4 border-t">
                     <Button
                         onClick={handleRefund}

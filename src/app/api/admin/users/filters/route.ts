@@ -151,6 +151,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 status: status,
                 role: role
             },
+            orderBy:{
+                createdAt: 'desc'
+            },
             skip: (pageInt - 1) * limitInt,
             take: limitInt,
             select: {

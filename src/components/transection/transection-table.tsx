@@ -23,7 +23,7 @@ export function TransectionTable() {
     const [dateFilter, setDateFilter] = useState<DayEnum | 'ALL'>('ALL')
     const [shopFilter, setShopFilter] = useState<string | 'ALL'>('ALL')
     const [transectionModalData, setTransectionModalData] = useState<TransectionWithPaginationSchema['transections'][number] | null>(null)
-    const [loadingActions, setLoadingActions] = useState<Record<string, 'refund'>>({})
+    const [loadingActions,] = useState<Record<string, 'refund'>>({})
     const [loading, setLoading] = useState(true)
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm)
     const debounceSearch = useDebounceCallback(setDebouncedSearchTerm, 300)
@@ -123,6 +123,7 @@ export function TransectionTable() {
                                 onViewDetails={onViewDetails}
                                 loadingActions={loadingActions}
                                 onRefund={() => { }}
+                                showRefundButton={true}
                             />
                             <PaginationComponent
                                 pageDetails={transections.pagination}
@@ -137,6 +138,7 @@ export function TransectionTable() {
                             <TransectionModal
                                 transection={transectionModalData}
                                 onRefund={() => { }}
+                                showRefundButton={true}
                             />
                         )
                     }

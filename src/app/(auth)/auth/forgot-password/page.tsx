@@ -1,234 +1,231 @@
-'use client'
+"use client"
 
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { toast } from 'sonner'
-import Link from 'next/link'
-import { OTPMethod } from '@/types'
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { toast } from "sonner"
+import { Button } from "@/components/ui/button"
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form"
+import { Input } from "@/components/ui/input"
+import { Card, CardFooter, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card"
+import { EmailPasswordSchema, emailPasswordSchema } from "@/lib/schema/auth"
+import { EmailOTPSchema, OTPSchema, emailOTPSchema } from "@/lib/schema/otp"
+import { Loader, SendHorizontal } from "lucide-react"
+import { sendOtp, verifyOtp } from "@/lib/api/otp"
+import { resetPassword } from "@/lib/api/reset-password"
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSlot,
+  InputOTPSeparator
+} from "@/components/ui/input-otp"
+import { useState, useEffect, useRef } from "react"
 
-export default function ForgotPasswordPage() {
-  const [step, setStep] = useState<'request' | 'verify' | 'reset'>('request')
-  const [identifier, setIdentifier] = useState('')
-  const [method, setMethod] = useState<OTPMethod>(OTPMethod.SMS)
-  const [otp, setOtp] = useState('')
-  const [newPassword, setNewPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [isLoading, setIsLoading] = useState(false)
-  const [otpId, setOtpId] = useState('')
+export default function Page() {
+  const [mounted, setMounted] = useState(false);
 
-  const handleRequestOTP = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
 
-    try {
-      const response = await fetch('/api/auth/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, method })
-      })
+  useEffect(() => { setMounted(true); }, []);
 
-      const data = await response.json()
 
-      if (response.ok) {
-        setOtpId(data.otpId)
-        setStep('verify')
-        toast.success(`OTP sent to your ${method.toLowerCase()}`)
-      } else {
-        toast.error(data.error || 'Failed to send OTP')
-      }
-    } catch (error) {
-      toast.error('An error occurred. Please try again.')
-    } finally {
-      setIsLoading(false)
+
+  const form = useForm<EmailPasswordSchema>({
+    resolver: zodResolver(emailPasswordSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+    mode: "onChange",
+  })
+
+
+  const [otp, setOtp] = useState<OTPSchema>("");
+  const [isOtpSent, setIsOtpSent] = useState<boolean>(false);
+  const [isOtpVerified, setIsOtpVerified] = useState<boolean>(false);
+  const [timer, setTimer] = useState<number>(0);
+  const [isOtpSending, setIsOtpSending] = useState<boolean>(false);
+  const [isOtpVerifying, setIsOtpVerifying] = useState<boolean>(false);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  const router = useRouter()
+
+
+  const onSubmit = async (data: EmailPasswordSchema) => {
+    const result = await resetPassword(data);
+    if (result.status === "success") {
+      toast.success("Password reset successfully! You can now log in.");
+      router.push("/signin");
+    }
+    else {
+      toast.error("Failed to reset password. Please try again.");
     }
   }
 
-  const handleVerifyOTP = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
-
-    try {
-      const response = await fetch('/api/auth/verify-otp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ otpId, otp })
-      })
-
-      const data = await response.json()
-
-      if (response.ok) {
-        setStep('reset')
-        toast.success('OTP verified successfully')
-      } else {
-        toast.error(data.error || 'Invalid OTP')
-      }
-    } catch (error) {
-      toast.error('An error occurred. Please try again.')
-    } finally {
-      setIsLoading(false)
+  const onOtpVerify = async () => {
+    const data: EmailOTPSchema = {
+      email: form.getValues("email"),
+      otp: otp,
+    };
+    if (!emailOTPSchema.safeParse(data).success) {
+      toast.error("Invalid OTP format. Please enter a valid 6-digit OTP.");
+      return;
     }
+    setIsOtpVerifying(true);
+    const result = await verifyOtp(data);
+    if (result.status === "success") {
+      toast.success("OTP verified successfully! You can now reset your password.");
+      setIsOtpVerified(true);
+      setIsOtpSent(false);
+      setTimer(0); // Reset timer after successful verification
+    } else {
+      toast.error("Invalid OTP. Please try again.");
+    }
+    setIsOtpVerifying(false);
   }
 
-  const handleResetPassword = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (newPassword !== confirmPassword) {
-      toast.error('Passwords do not match')
-      return
+  const onOtpSend = async () => {
+    if (timer > 0) return;
+    setIsOtpSending(true);
+    const result = await sendOtp(form.getValues("email"));
+    if (result.status === "success") {
+      toast.success("OTP sent to your email. Please check your inbox.");
+      setIsOtpSent(true);
+      setTimer(60);
+    } else {
+      toast.error("Failed to send OTP. Please try again.");
+      setIsOtpSent(false);
     }
-
-    if (newPassword.length < 6) {
-      toast.error('Password must be at least 6 characters')
-      return
-    }
-
-    setIsLoading(true)
-
-    try {
-      const response = await fetch('/api/auth/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ otpId, newPassword })
-      })
-
-      const data = await response.json()
-
-      if (response.ok) {
-        toast.success('Password reset successfully')
-        window.location.href = '/auth/signin'
-      } else {
-        toast.error(data.error || 'Failed to reset password')
-      }
-    } catch (error) {
-      toast.error('An error occurred. Please try again.')
-    } finally {
-      setIsLoading(false)
-    }
+    setIsOtpSending(false);
   }
 
+  useEffect(() => {
+    if (timer > 0) {
+      timerRef.current = setTimeout(() => setTimer(timer - 1), 1000);
+    } else if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [timer]);
+
+  if (!mounted) return null;
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="w-full max-w-md">
-        <Card>
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold text-gray-900">
-              {step === 'request' && 'Reset Password'}
-              {step === 'verify' && 'Verify OTP'}
-              {step === 'reset' && 'Set New Password'}
-            </CardTitle>
-            <p className="text-gray-600">
-              {step === 'request' && 'Enter your User ID, email, or phone number'}
-              {step === 'verify' && 'Enter the OTP sent to your device'}
-              {step === 'reset' && 'Create a new password for your account'}
-            </p>
-          </CardHeader>
-          <CardContent>
-            {step === 'request' && (
-              <form onSubmit={handleRequestOTP} className="space-y-4">
-                <div>
-                  <Label htmlFor="identifier">User ID / Email / Phone</Label>
-                  <Input
-                    id="identifier"
-                    type="text"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="Enter your User ID, email, or phone"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="method">Verification Method</Label>
-                  <Select value={method} onValueChange={(value: OTPMethod) => setMethod(value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select verification method" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={OTPMethod.SMS}>SMS (Phone)</SelectItem>
-                      <SelectItem value={OTPMethod.EMAIL}>Email</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Sending OTP...' : 'Send OTP'}
+    <div className="flex justify-center items-center min-h-screen bg-gray-100">
+      <Card className="w-full max-w-md">
+        <CardHeader>
+          <CardTitle>Forgot Password</CardTitle>
+          <CardDescription>Enter your email to receive an OTP for password reset</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              {/* ...existing code... */}
+              <FormField
+                control={form.control}
+                name="email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter your email" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              {!isOtpVerified && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onOtpSend}
+                  className="cursor-pointer w-full"
+                  disabled={timer > 0}
+                >
+                  {isOtpSending ? <Loader className="animate-spin mr-2" /> : timer > 0 ? `Resend OTP in ${timer}s` : "Send OTP"}
+                  <SendHorizontal className="mr-2" />
                 </Button>
-              </form>
-            )}
-
-            {step === 'verify' && (
-              <form onSubmit={handleVerifyOTP} className="space-y-4">
-                <div>
-                  <Label htmlFor="otp">Enter OTP</Label>
-                  <Input
-                    id="otp"
-                    type="text"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    placeholder="Enter 6-digit OTP"
-                    maxLength={6}
-                    required
-                  />
+              )}
+              {isOtpSent && (
+                <div className="space-y-4">
+                  <p className="text-sm">An OTP has been sent to your email. Please enter it below:</p>
+                  <div className="flex items-center flex-col space-y-4">
+                    <InputOTP
+                      maxLength={6}
+                      value={otp}
+                      onChange={(value) => setOtp(value)}
+                    >
+                      <InputOTPGroup>
+                        <InputOTPSlot index={0} />
+                        <InputOTPSlot index={1} />
+                      </InputOTPGroup>
+                      <InputOTPSeparator />
+                      <InputOTPGroup>
+                        <InputOTPSlot index={2} />
+                        <InputOTPSlot index={3} />
+                      </InputOTPGroup>
+                      <InputOTPSeparator />
+                      <InputOTPGroup>
+                        <InputOTPSlot index={4} />
+                        <InputOTPSlot index={5} />
+                      </InputOTPGroup>
+                    </InputOTP>
+                    <Button type="button" variant="outline" onClick={onOtpVerify} className="w-full cursor-pointer" >
+                      {isOtpVerifying ? <Loader className="animate-spin mr-2" /> : "Verify OTP"}
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex space-x-2">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    className="w-full"
-                    onClick={() => setStep('request')}
-                  >
-                    Back
-                  </Button>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? 'Verifying...' : 'Verify OTP'}
-                  </Button>
-                </div>
-              </form>
-            )}
-
-            {step === 'reset' && (
-              <form onSubmit={handleResetPassword} className="space-y-4">
-                <div>
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <Input
-                    id="newPassword"
-                    type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="Enter new password"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="confirmPassword">Confirm Password</Label>
-                  <Input
-                    id="confirmPassword"
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm new password"
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading ? 'Resetting...' : 'Reset Password'}
+              )}
+              {isOtpVerified && (
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>New Password</FormLabel>
+                      <FormControl>
+                        <Input type="password" placeholder="Enter new password" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+              {isOtpVerified && (
+                <Button type="submit" className="w-full cursor-pointer" disabled={form.formState.isSubmitting || !form.formState.isValid}>
+                  {
+                    form.formState.isSubmitting ? (
+                      <Loader className="animate-spin mr-2" />
+                    ) : (
+                      "Reset Password"
+                    )}
                 </Button>
-              </form>
-            )}
+              )}
+            </form>
+          </Form>
+        </CardContent>
+        <CardFooter className="flex flex-col items-center justify-center">
 
-            <div className="text-center mt-4">
-              <Link 
-                href="/auth/signin" 
-                className="text-sm text-blue-600 hover:underline"
-              >
-                Back to Sign In
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <Link href="/auth/signin">
+            <Button variant="link" className="cursor-pointer">
+              Sign in with Password
+            </Button>
+          </Link>
+          <Link href="/auth/email">
+            <Button variant="link" className="cursor-pointer">
+              Sign in with Email
+            </Button>
+          </Link>
+        </CardFooter>
+      </Card>
     </div>
-  )
+  );
 }

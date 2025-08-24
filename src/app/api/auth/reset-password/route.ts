@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     // Update user password
     const { error: updateError } = await supabase
       .from('User')
-      .update({ 
+      .update({
         password: hashedPassword,
         updatedAt: new Date().toISOString()
       })
@@ -58,16 +58,16 @@ export async function POST(request: NextRequest) {
       performedById: otpRecord.userId
     })
 
-    return NextResponse.json({ 
+    return NextResponse.json({
       success: true,
-      message: 'Password reset successfully' 
+      message: 'Password reset successfully'
     })
 
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ error: 'Validation failed', details: error.issues }, { status: 400 })
     }
-    
+
     console.error('Reset password error:', error)
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
   }

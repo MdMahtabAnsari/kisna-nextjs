@@ -164,6 +164,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }),
                 ...(status && { payment: { status: status } })
             },
+            orderBy:{
+                createdAt: 'desc'
+            },
             skip: (pageInt - 1) * limitInt,
             take: limitInt,
             select: {

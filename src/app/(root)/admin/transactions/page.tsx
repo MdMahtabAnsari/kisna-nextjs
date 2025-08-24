@@ -3,7 +3,7 @@
 
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Download, } from 'lucide-react'
+import { Download, ArrowLeft} from 'lucide-react'
 import { Stats } from '@/components/transection/stats'
 import { TransectionTable } from '@/components/transection/transection-table'
 import { Header } from '@/components/header'
@@ -40,7 +40,8 @@ export default function TransactionsPage() {
           },
           {
             label: "Dashboard",
-            onClick: () => router.push('/admin/dashboard')
+            onClick: () => router.push('/admin/dashboard'),
+            icon: ArrowLeft
           }
         ]}
       />

@@ -1,138 +1,202 @@
 'use client'
 
-import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form'
 import { toast } from 'sonner'
-import { Role } from '@/types'
 import { User, Upload, FileImage, Save, ArrowLeft } from 'lucide-react'
+import { CldUploadWidget, CldImage } from 'next-cloudinary'
+import { CreateUserSchema, createUserSchema } from '@/lib/schema/user'
+import { generateFromEmail } from "unique-username-generator";
+import { createUser } from '@/lib/api/user'
+import { useDebounceCallback } from 'usehooks-ts'
+import {useState,useEffect} from 'react'
+import { isIdentifierAvailable } from '@/lib/api/user'
+import { identifierObj } from '@/lib/schema/user'
 
 export default function AddUserPage() {
-  const { data: session, status } = useSession()
   const router = useRouter()
-  const [isLoading, setIsLoading] = useState(false)
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    userId: '',
-    aadhaarNumber: '',
-    password: '',
-    confirmPassword: '',
-    role: Role.USER,
-    address: '',
-    emergencyContact: '',
-    emergencyPhone: ''
+
+  const form = useForm<CreateUserSchema>({
+    resolver: zodResolver(createUserSchema),
+    defaultValues: {
+      user: {
+        role: 'USER',
+        aadhaarNumber: '',
+        name: '',
+        email: '',
+        phone: '',
+        password: '',
+        userId: '',
+        address: ''
+      },
+      documents: {
+        photo: '',
+        aadhaarFront: '',
+        aadhaarBack: ''
+      }
+    },
+    mode: 'onChange',
   })
 
-  const [documents, setDocuments] = useState({
-    userPhoto: null as File | null,
-    aadhaarFront: null as File | null,
-    aadhaarBack: null as File | null
-  })
+   const [debounceEmail, setDebounceEmail] = useState<string>("");
+    const [debouncePhone, setDebouncePhone] = useState<string>("");
+    const [debounceUserId, setDebounceUserId] = useState<string>("");
+    const [debounceAadhaarNumber, setDebounceAadhaarNumber] = useState<string>("");
+    const [isEmailAvailable, setIsEmailAvailable] = useState<boolean>(false);
+    const [isPhoneAvailable, setIsPhoneAvailable] = useState<boolean>(false);
+    const [isUserIdAvailable, setIsUserIdAvailable] = useState<boolean>(false);
+    const [isAadhaarNumberAvailable, setIsAadhaarNumberAvailable] = useState<boolean>(false);
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
-  }
+    const debounceEmailCheck = useDebounceCallback(setDebounceEmail, 500);
+    const debouncePhoneCheck = useDebounceCallback(setDebouncePhone, 500);
+    const debounceUserIdCheck = useDebounceCallback(setDebounceUserId, 500);
+    const debounceAadhaarNumberCheck = useDebounceCallback(setDebounceAadhaarNumber, 500);
+    useEffect(() => {
+        const checkAvailability = async () => {
+            if (debounceEmail) {
+                if (!identifierObj.safeParse({ email: debounceEmail }).success) {
+                    setIsEmailAvailable(false);
+                    return;
+                }
+                const result = await isIdentifierAvailable({ email: debounceEmail });
+                if (result.status === "success") {
+                    setIsEmailAvailable(result.data.available);
+                    if (!result.data.available) {
+                        form.setError("user.email", {
+                            type: "manual",
+                            message: "Email is already taken",
+                        });
+                    }
 
-  const handleFileUpload = (field: string, file: File | null) => {
-    setDocuments(prev => ({ ...prev, [field]: file }))
-  }
+                } else {
+                    setIsEmailAvailable(false);
+                    toast.error(result.message || "Failed to check email availability");
+                }
+            }
+        };
+        checkAvailability();
+    }, [debounceEmail, form])
+
+    useEffect(() => {
+        const checkAvailability = async () => {
+            if (debouncePhone) {
+                if (!identifierObj.safeParse({ phone: debouncePhone }).success) {
+                    setIsPhoneAvailable(false);
+                    return;
+                }
+                const result = await isIdentifierAvailable({ phone: debouncePhone });
+                if (result.status === "success") {
+                    setIsPhoneAvailable(result.data.available);
+                    if (!result.data.available) {
+                        form.setError("user.phone", {
+                            type: "manual",
+                            message: "Phone number is already taken",
+                        });
+                    }
+
+                } else {
+                    setIsPhoneAvailable(false);
+                    toast.error(result.message || "Failed to check phone availability");
+                }
+            }
+        };
+        checkAvailability();
+    }, [debouncePhone, form])
+    useEffect(() => {
+        const checkAvailability = async () => {
+            if (debounceUserId) {
+                if (!identifierObj.safeParse({ userId: debounceUserId }).success) {
+                    setIsUserIdAvailable(false);
+                    return;
+                }
+                const result = await isIdentifierAvailable({ userId: debounceUserId });
+                if (result.status === "success") {
+                    setIsUserIdAvailable(result.data.available);
+                    if (!result.data.available) {
+                        form.setError("user.userId", {
+                            type: "manual",
+                            message: "User ID is already taken",
+                        });
+                    }
+                } else {
+                    setIsUserIdAvailable(false);
+                    toast.error(result.message || "Failed to check user ID availability");
+                }
+            }
+        };
+        checkAvailability();
+    }, [debounceUserId, form])
+
+    useEffect(() => {
+        const checkAvailability = async () => {
+            if (debounceAadhaarNumber) {
+                if (!identifierObj.safeParse({ aadhaarNumber: debounceAadhaarNumber }).success) {
+                    setIsAadhaarNumberAvailable(false);
+                    return;
+                }
+                const result = await isIdentifierAvailable({ aadhaarNumber: debounceAadhaarNumber });
+                if (result.status === "success") {
+                    setIsAadhaarNumberAvailable(result.data.available);
+                    if (!result.data.available) {
+                        form.setError("user.aadhaarNumber", {
+                            type: "manual",
+                            message: "Aadhaar number is already taken",
+                        });
+                    }
+                } else {
+                    setIsAadhaarNumberAvailable(false);
+                    toast.error(result.message || "Failed to check Aadhaar number availability");
+                }
+            }
+        };
+        checkAvailability();
+    }, [debounceAadhaarNumber, form])
+
+
 
   const generateUserId = () => {
-    const prefix = formData.name.split(' ').map(n => n.charAt(0)).join('').toUpperCase()
-    const number = Math.floor(Math.random() * 1000).toString().padStart(3, '0')
-    setFormData(prev => ({ ...prev, userId: `${prefix}${number}` }))
+    const email = form.getValues('user.email')
+    if (!email) {
+      toast.error("Email is required to generate User ID")
+      return
+    }
+    const username = generateFromEmail(email, { randomDigits: 5, stripLeadingDigits: true })
+    form.setValue('user.userId', username)
   }
 
-  const validateForm = () => {
-    if (!formData.name.trim()) {
-      toast.error('Name is required')
-      return false
-    }
-    if (!formData.email.trim()) {
-      toast.error('Email is required')
-      return false
-    }
-    if (!formData.phone.trim()) {
-      toast.error('Phone is required')
-      return false
-    }
-    if (!formData.userId.trim()) {
-      toast.error('User ID is required')
-      return false
-    }
-    if (!formData.password.trim()) {
-      toast.error('Password is required')
-      return false
-    }
-    if (formData.password !== formData.confirmPassword) {
-      toast.error('Passwords do not match')
-      return false
-    }
-    if (formData.password.length < 6) {
-      toast.error('Password must be at least 6 characters')
-      return false
-    }
-    if (formData.aadhaarNumber && formData.aadhaarNumber.length !== 12) {
-      toast.error('Aadhaar number must be 12 digits')
-      return false
-    }
-    return true
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (!validateForm()) return
-
-    setIsLoading(true)
-
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000))
-
-      // In real implementation, this would upload documents and create user
-      console.log('Creating user:', {
-        ...formData,
-        documents: Object.keys(documents).filter(key => documents[key as keyof typeof documents])
-      })
-
-      toast.success('User created successfully!')
-      router.push('/admin/users')
-    } catch (error) {
-      toast.error('Failed to create user. Please try again.')
-    } finally {
-      setIsLoading(false)
+  const onSubmit = async (data: CreateUserSchema) => {
+    const response = await createUser(data)
+    if (response.status === 'success') {
+      toast.success("User created successfully")
+      form.reset()
+    } else {
+      toast.error(response.message || "Failed to create user")
     }
   }
 
-  const resetForm = () => {
-    setFormData({
-      name: '',
-      email: '',
-      phone: '',
-      userId: '',
-      aadhaarNumber: '',
-      password: '',
-      confirmPassword: '',
-      role: Role.USER,
-      address: '',
-      emergencyContact: '',
-      emergencyPhone: ''
-    })
-    setDocuments({
-      userPhoto: null,
-      aadhaarFront: null,
-      aadhaarBack: null
-    })
-  }
+  const aadhaarNumber = form.watch('user.aadhaarNumber')
+  const role = form.watch('user.role')
+  const email = form.watch('user.email')
+  const photo = form.watch('documents.photo')
+  const aadhaarFront = form.watch('documents.aadhaarFront')
+  const aadhaarBack = form.watch('documents.aadhaarBack')
+  const userId = form.watch('user.userId')
+  const phone = form.watch('user.phone')
+
+      useEffect(() => {
+        debounceEmailCheck(email);
+        debouncePhoneCheck(phone);
+        debounceUserIdCheck(userId);
+        debounceAadhaarNumberCheck(aadhaarNumber);
+
+    }, [email, phone, userId, aadhaarNumber, debounceEmailCheck, debouncePhoneCheck, debounceUserIdCheck, debounceAadhaarNumberCheck]);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -146,7 +210,7 @@ export default function AddUserPage() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                variant="outline"
+                variant="default"
                 onClick={() => router.push('/admin/users')}
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
@@ -159,277 +223,387 @@ export default function AddUserPage() {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <form onSubmit={handleSubmit}>
-          <div className="space-y-6">
-            {/* Basic Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <User className="h-5 w-5 mr-2" />
-                  Basic Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <Label htmlFor="name">Full Name *</Label>
-                    <Input
-                      id="name"
-                      value={formData.name}
-                      onChange={(e) => handleInputChange('name', e.target.value)}
-                      placeholder="Enter full name"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="email">Email Address *</Label>
-                    <Input
-                      id="email"
-                      type="email"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange('email', e.target.value)}
-                      placeholder="Enter email address"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="phone">Phone Number *</Label>
-                    <Input
-                      id="phone"
-                      value={formData.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
-                      placeholder="+91-9876543210"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="userId">User ID *</Label>
-                    <div className="flex space-x-2">
-                      <Input
-                        id="userId"
-                        value={formData.userId}
-                        onChange={(e) => handleInputChange('userId', e.target.value)}
-                        placeholder="Unique user ID"
-                        required
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={generateUserId}
-                        disabled={!formData.name}
-                      >
-                        Generate
-                      </Button>
-                    </div>
-                  </div>
-                  <div>
-                    <Label htmlFor="aadhaarNumber">Aadhaar Number</Label>
-                    <Input
-                      id="aadhaarNumber"
-                      value={formData.aadhaarNumber}
-                      onChange={(e) => handleInputChange('aadhaarNumber', e.target.value)}
-                      placeholder="12-digit Aadhaar number"
-                      maxLength={12}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="role">Role *</Label>
-                    <Select value={formData.role} onValueChange={(value: Role) => handleInputChange('role', value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="USER">Customer</SelectItem>
-                        <SelectItem value="SHOP_OWNER">Shop Owner</SelectItem>
-                        <SelectItem value="ADMIN">Admin</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Security Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Security Information</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <Label htmlFor="password">Password *</Label>
-                    <Input
-                      id="password"
-                      type="password"
-                      value={formData.password}
-                      onChange={(e) => handleInputChange('password', e.target.value)}
-                      placeholder="Minimum 6 characters"
-                      required
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="confirmPassword">Confirm Password *</Label>
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      value={formData.confirmPassword}
-                      onChange={(e) => handleInputChange('confirmPassword', e.target.value)}
-                      placeholder="Re-enter password"
-                      required
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Additional Information */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Additional Information</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="address">Address</Label>
-                    <Textarea
-                      id="address"
-                      value={formData.address}
-                      onChange={(e) => handleInputChange('address', e.target.value)}
-                      placeholder="Complete address"
-                      rows={3}
-                    />
-                  </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <div className="space-y-6">
+              {/* Basic Information */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <User className="h-5 w-5 mr-2" />
+                    Basic Information
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <Label htmlFor="emergencyContact">Emergency Contact Name</Label>
-                      <Input
-                        id="emergencyContact"
-                        value={formData.emergencyContact}
-                        onChange={(e) => handleInputChange('emergencyContact', e.target.value)}
-                        placeholder="Emergency contact person"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="emergencyPhone">Emergency Contact Phone</Label>
-                      <Input
-                        id="emergencyPhone"
-                        value={formData.emergencyPhone}
-                        onChange={(e) => handleInputChange('emergencyPhone', e.target.value)}
-                        placeholder="Emergency phone number"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                    <FormField
+                      control={form.control}
+                      name="user.name"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Full Name *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="Enter full name" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-            {/* Document Upload */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <FileImage className="h-5 w-5 mr-2" />
-                  Document Upload
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <Label>User Photo</Label>
-                    <div className="mt-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileUpload('userPhoto', e.target.files?.[0] || null)}
-                        className="hidden"
-                        id="userPhoto"
-                      />
-                      <label
-                        htmlFor="userPhoto"
-                        className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
-                      >
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-sm text-gray-600 mt-2">
-                          {documents.userPhoto ? documents.userPhoto.name : 'Upload Photo'}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Aadhaar Front</Label>
-                    <div className="mt-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileUpload('aadhaarFront', e.target.files?.[0] || null)}
-                        className="hidden"
-                        id="aadhaarFront"
-                      />
-                      <label
-                        htmlFor="aadhaarFront"
-                        className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
-                      >
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-sm text-gray-600 mt-2">
-                          {documents.aadhaarFront ? documents.aadhaarFront.name : 'Upload Front'}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Aadhaar Back</Label>
-                    <div className="mt-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileUpload('aadhaarBack', e.target.files?.[0] || null)}
-                        className="hidden"
-                        id="aadhaarBack"
-                      />
-                      <label
-                        htmlFor="aadhaarBack"
-                        className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
-                      >
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-sm text-gray-600 mt-2">
-                          {documents.aadhaarBack ? documents.aadhaarBack.name : 'Upload Back'}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+                    <FormField
+                      control={form.control}
+                      name="user.email"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email Address *</FormLabel>
+                          <FormControl>
+                            <Input type="email" placeholder="Enter email address" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
 
-            {/* Action Buttons */}
-            <div className="flex justify-end space-x-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={resetForm}
-                disabled={isLoading}
-              >
-                Reset Form
-              </Button>
-              <Button
-                type="submit"
-                disabled={isLoading}
-                className="min-w-32"
-              >
-                {isLoading ? (
-                  <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Creating...
+                    <FormField
+                      control={form.control}
+                      name="user.phone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Phone Number *</FormLabel>
+                          <FormControl>
+                            <Input placeholder="9876543210" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="user.userId"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>User ID *</FormLabel>
+                          <div className="flex space-x-2">
+                            <FormControl>
+                              <Input placeholder="Unique user ID" {...field} />
+                            </FormControl>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={generateUserId}
+                              disabled={!email || form.formState.isSubmitting}
+                            >
+                              Generate
+                            </Button>
+                          </div>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="user.aadhaarNumber"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Aadhaar Number {role === 'USER' ? "*" : ""}</FormLabel>
+                          <FormControl>
+                            <Input placeholder="12-digit Aadhaar number" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                          <FormDescription>
+                            If provided, both Aadhaar front and back images will be required
+                          </FormDescription>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="user.role"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Role *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select a role" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="USER">Customer</SelectItem>
+                              <SelectItem value="SHOP_OWNER">Shop Owner</SelectItem>
+                              <SelectItem value="ADMIN">Admin</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    Create User
-                  </>
-                )}
-              </Button>
+                </CardContent>
+              </Card>
+
+              {/* Security Information */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Security Information</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="user.password"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Password *</FormLabel>
+                          <FormControl>
+                            <Input type="password" placeholder="Enter password" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Additional Information */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Additional Information</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <FormField
+                      control={form.control}
+                      name="user.address"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Address {role === 'USER' ? "*" : ""}</FormLabel>
+                          <FormControl>
+                            <Textarea placeholder="Complete address" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Document Upload */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center">
+                    <FileImage className="h-5 w-5 mr-2" />
+                    Document Upload
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="documents.photo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Photo *</FormLabel>
+                          <CldUploadWidget
+                            signatureEndpoint="/api/sign-cloudinary-params"
+                            onSuccess={(result) => {
+                              const secureUrl = typeof result?.info === "object" && "secure_url" in result.info
+                                ? (result.info as { secure_url: string }).secure_url
+                                : "";
+                              field.onChange(secureUrl);
+                              if (secureUrl) {
+                                toast.success("Photo uploaded successfully");
+                              } else {
+                                toast.error("Failed to upload photo");
+                              }
+                            }}
+                            uploadPreset="kisna-card"
+                            options={{
+                              maxFiles: 1, maxFileSize: 2000000,
+                              sources: ["local", "camera"],
+                              resourceType: "image",
+                              folder: "kisna-card/photo",
+                              clientAllowedFormats: ["jpg", "jpeg", "png"]
+                            }}
+                          >
+                            {({ open }) => (
+                              <div
+                                onClick={() => open()}
+                                className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
+                              >
+                                {
+                                  photo.length > 0 ? (
+                                    <CldImage src={photo} alt="Uploaded Photo" width={100} height={100} className="w-full h-full object-cover" crop="fit" />
+                                  ) : (
+                                    <>
+                                      <Upload className="h-8 w-8 text-gray-400" />
+                                      <span className="text-sm text-gray-600 mt-2">
+                                        &quot;Upload Photo
+                                      </span>
+                                    </>
+                                  )
+                                }
+                              </div>
+                            )}
+                          </CldUploadWidget>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="documents.aadhaarFront"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Aadhaar Front {role === 'USER' ? '*' : aadhaarNumber ? '*' : ''}</FormLabel>
+
+                          <CldUploadWidget
+                            signatureEndpoint="/api/sign-cloudinary-params"
+                            onSuccess={(result) => {
+                              const secureUrl = typeof result?.info === "object" && "secure_url" in result.info
+                                ? (result.info as { secure_url: string }).secure_url
+                                : "";
+                              field.onChange(secureUrl);
+                              if (secureUrl) {
+                                toast.success("Aadhaar front uploaded successfully");
+                              } else {
+                                toast.error("Failed to upload Aadhaar front");
+                              }
+                            }}
+                            uploadPreset="kisna-card"
+                            options={{
+                              maxFiles: 1, maxFileSize: 2000000,
+                              sources: ["local", "camera"],
+                              resourceType: "image",
+                              folder: "kisna-card/aadhaar-front",
+                              clientAllowedFormats: ["jpg", "jpeg", "png"]
+                            }}
+                          >
+                            {({ open }) => (
+                              <div
+                                onClick={() => open()}
+                                className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
+                              >
+                                {
+                                  aadhaarFront ? (
+                                    <CldImage src={aadhaarFront} alt="Uploaded Aadhaar Front" width={100} height={100} className="w-full h-full object-cover" crop="fit" />
+                                  ) : (
+                                    <>
+                                      <Upload className="h-8 w-8 text-gray-400" />
+                                      <span className="text-sm text-gray-600 mt-2">
+                                        &quot;Upload Aadhaar Front
+                                      </span>
+                                    </>
+                                  )
+                                }
+                              </div>
+                            )}
+                          </CldUploadWidget>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="documents.aadhaarBack"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Aadhaar Back {role === 'USER' ? '*' : aadhaarNumber ? '*' : ''}</FormLabel>
+                          <CldUploadWidget
+                            signatureEndpoint="/api/sign-cloudinary-params"
+                            onSuccess={(result) => {
+                              const secureUrl = typeof result?.info === "object" && "secure_url" in result.info
+                                ? (result.info as { secure_url: string }).secure_url
+                                : "";
+                              field.onChange(secureUrl);
+                              if (secureUrl) {
+                                toast.success("Aadhaar back uploaded successfully");
+                              } else {
+                                toast.error("Failed to upload Aadhaar back");
+                              }
+                            }}
+                            uploadPreset="kisna-card"
+                            options={{
+                              maxFiles: 1, maxFileSize: 2000000,
+                              sources: ["local", "camera"],
+                              resourceType: "image",
+                              folder: "kisna-card/aadhaar-back",
+                              clientAllowedFormats: ["jpg", "jpeg", "png"]
+                            }}
+                          >
+                            {({ open }) => (
+                              <div
+                                onClick={() => open()}
+                                className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
+                              >
+                                {
+                                  aadhaarBack ? (
+                                    <CldImage src={aadhaarBack} alt="Uploaded Aadhaar Back" width={100} height={100} className="w-full h-full object-cover" crop="fit" />
+                                  ) : (
+                                    <>
+                                      <Upload className="h-8 w-8 text-gray-400" />
+                                      <span className="text-sm text-gray-600 mt-2">
+                                        &quot;Upload Aadhaar Back
+                                      </span>
+                                    </>
+                                  )
+                                }
+                              </div>
+                            )}
+                          </CldUploadWidget>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Action Buttons */}
+              <div className="flex justify-end space-x-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => form.reset()}
+                  disabled={form.formState.isSubmitting}
+                >
+                  Reset Form
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={
+                    form.formState.isSubmitting ||
+                    !form.formState.isValid ||
+                    !isEmailAvailable ||
+                    !isPhoneAvailable ||
+                    !isUserIdAvailable ||
+                    (role === 'USER' && !isAadhaarNumberAvailable) ||
+                    ((role === 'ADMIN' || role === 'SHOP_OWNER') && aadhaarNumber.length>0 && !isAadhaarNumberAvailable)
+                  }
+                  className="min-w-32"
+                >
+                  {form.formState.isSubmitting ? (
+                    <div className="flex items-center">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Creating...
+                    </div>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Create User
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </Form>
       </main>
     </div>
   )

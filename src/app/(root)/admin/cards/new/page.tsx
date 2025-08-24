@@ -1,167 +1,105 @@
 'use client'
 
-import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { useState, useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Textarea } from '@/components/ui/textarea'
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage, FormDescription } from '@/components/ui/form'
 import { toast } from 'sonner'
-import { User, CardStatus } from '@/types'
-import { CreditCard, Upload, Save, ArrowLeft, User as UserIcon, FileImage, QrCode } from 'lucide-react'
+import { CreditCard, Save, ArrowLeft, QrCode } from 'lucide-react'
+import { Filter } from '@/components/card/new/filter'
+import { customAlphabet } from 'nanoid';
+import { createCardSchema, CreateCardSchema, cardNoObj } from '@/lib/schema/card'
+import { createCard, isCardNoAvailable as cardAvailiblity } from '@/lib/api/card'
+import { useDebounceCallback } from 'usehooks-ts'
+import { useEffect, useState } from 'react'
+
 
 export default function IssueNewCardPage() {
-  const { data: session, status } = useSession()
   const router = useRouter()
-  const [isLoading, setIsLoading] = useState(false)
-  const [customers, setCustomers] = useState<User[]>([])
-  const [formData, setFormData] = useState({
-    userId: '',
-    cardType: 'STANDARD',
-    initialBalance: '',
-    initialPoints: '',
-    notes: ''
+  const form = useForm<CreateCardSchema>({
+    resolver: zodResolver(createCardSchema),
+    defaultValues: {
+      cardNo: '',
+      type: 'STANDARD',
+      userId: '',
+      shopId: '',
+      points: '0'
+    },
+    mode: 'onChange'
   })
 
-  const [documents, setDocuments] = useState({
-    userPhoto: null as File | null,
-    aadhaarFront: null as File | null,
-    aadhaarBack: null as File | null
-  })
-
-  useEffect(() => {
-    loadCustomers()
-  }, [])
-
-  const loadCustomers = async () => {
-    try {
-      // Demo customers data - only approved users without cards
-      const demoCustomers: User[] = [
-        {
-          id: '1',
-          name: 'Vikash Kumar',
-          email: 'vikash@example.com',
-          phone: '+91-9876543220',
-          userId: 'VK001',
-          aadhaarNumber: '1234-5678-9020',
-          role: 'USER' as any,
-          status: 'APPROVED' as any,
-          password: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: '2',
-          name: 'Anjali Patel',
-          email: 'anjali@example.com',
-          phone: '+91-9876543221',
-          userId: 'AP002',
-          aadhaarNumber: '1234-5678-9021',
-          role: 'USER' as any,
-          status: 'APPROVED' as any,
-          password: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        {
-          id: '3',
-          name: 'Rohit Sharma',
-          email: 'rohit@example.com',
-          phone: '+91-9876543222',
-          userId: 'RS003',
-          aadhaarNumber: '1234-5678-9022',
-          role: 'USER' as any,
-          status: 'APPROVED' as any,
-          password: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        }
-      ]
-      setCustomers(demoCustomers)
-    } catch (error) {
-      toast.error('Failed to load customers')
-    }
-  }
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
-  }
-
-  const handleFileUpload = (field: string, file: File | null) => {
-    setDocuments(prev => ({ ...prev, [field]: file }))
-  }
+  const [isCardNoAvailable, setIsCardNoAvailable] = useState<boolean>(false);
+  const [debounceCardNo, setDebounceCardNo] = useState<string>('');
+  const debounceCardNoCheck = useDebounceCallback(setDebounceCardNo, 500)
 
   const generateCardNumber = () => {
-    const timestamp = Date.now().toString().slice(-6)
-    return `KC24${timestamp}`
+    const cardNumber = customAlphabet('1234567890', 16)()
+    form.setValue('cardNo', cardNumber)
   }
 
-  const validateForm = () => {
-    if (!formData.userId) {
-      toast.error('Please select a customer')
-      return false
+  const onSubmit = async (data: CreateCardSchema) => {
+    const response = await createCard(data);
+    if (response.status === 'success') {
+      toast.success('Card issued successfully!')
+      form.reset()
     }
-    if (formData.initialBalance && parseFloat(formData.initialBalance) < 0) {
-      toast.error('Initial balance cannot be negative')
-      return false
+    else {
+      toast.error('Failed to issue card')
     }
-    if (formData.initialPoints && parseInt(formData.initialPoints) < 0) {
-      toast.error('Initial points cannot be negative')
-      return false
-    }
-    return true
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (!validateForm()) return
+  const handleUserChange = (userId: string) => {
+    form.setValue('userId', userId)
+  }
 
-    setIsLoading(true)
-
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000))
-
-      const cardNumber = generateCardNumber()
-      const selectedCustomer = customers.find(c => c.id === formData.userId)
-      
-      // In real implementation, this would upload documents and create card
-      console.log('Issuing new card:', {
-        cardNumber,
-        customer: selectedCustomer,
-        ...formData,
-        documents: Object.keys(documents).filter(key => documents[key as keyof typeof documents])
-      })
-
-      toast.success(`Card ${cardNumber} issued successfully to ${selectedCustomer?.name}!`)
-      router.push('/admin/cards')
-    } catch (error) {
-      toast.error('Failed to issue card. Please try again.')
-    } finally {
-      setIsLoading(false)
-    }
+  const handleShopChange = (shopId: string) => {
+    form.setValue('shopId', shopId)
   }
 
   const resetForm = () => {
-    setFormData({
-      userId: '',
-      cardType: 'STANDARD',
-      initialBalance: '',
-      initialPoints: '',
-      notes: ''
-    })
-    setDocuments({
-      userPhoto: null,
-      aadhaarFront: null,
-      aadhaarBack: null
-    })
+    form.reset()
   }
 
-  const selectedCustomer = customers.find(c => c.id === formData.userId)
+  const cardNo = form.watch('cardNo')
+  const points = form.watch('points')
+  const type = form.watch('type')
+  const userId = form.watch('userId')
+  const shopId = form.watch('shopId')
+
+  useEffect(() => {
+    debounceCardNoCheck(cardNo);
+
+  }, [cardNo, debounceCardNoCheck])
+
+  useEffect(() => {
+    const checkAvailability = async () => {
+      if (debounceCardNo) {
+        if (!cardNoObj.safeParse({ cardNo: debounceCardNo }).success) {
+          setIsCardNoAvailable(false);
+          return;
+        }
+        const result = await cardAvailiblity({ cardNo: debounceCardNo });
+        if (result.status === "success") {
+          setIsCardNoAvailable(result.data.available);
+          if (!result.data.available) {
+            form.setError("cardNo", {
+              type: "manual",
+              message: "Email is already taken",
+            });
+          }
+
+        } else {
+          setIsCardNoAvailable(false);
+          toast.error(result.message || "Failed to check card number availability");
+        }
+      }
+    };
+    checkAvailability();
+  }, [debounceCardNo, form])
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -175,7 +113,7 @@ export default function IssueNewCardPage() {
             </div>
             <div className="flex items-center space-x-4">
               <Button
-                variant="outline"
+              variant="default"
                 onClick={() => router.push('/admin/cards')}
               >
                 <ArrowLeft className="h-4 w-4 mr-2" />
@@ -188,287 +126,204 @@ export default function IssueNewCardPage() {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
-        <form onSubmit={handleSubmit}>
-          <div className="space-y-6">
-            {/* Customer Selection */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <UserIcon className="h-5 w-5 mr-2" />
-                  Select Customer
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <Label htmlFor="userId">Customer *</Label>
-                    <Select value={formData.userId} onValueChange={(value) => handleInputChange('userId', value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Choose a customer" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {customers.map(customer => (
-                          <SelectItem key={customer.id} value={customer.id}>
-                            {customer.name} ({customer.userId}) - {customer.phone}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-sm text-gray-500 mt-1">
-                      Only approved customers without cards are listed
-                    </p>
-                  </div>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)}>
+            <div className="space-y-6">
+              {/* Customer and Shop Selection */}
 
-                  {/* Selected Customer Details */}
-                  {selectedCustomer && (
-                    <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                      <h4 className="font-medium text-blue-900 mb-2">Selected Customer Details</h4>
-                      <div className="grid grid-cols-2 gap-4 text-sm">
-                        <div>
-                          <span className="text-blue-700">Name:</span>
-                          <span className="ml-2 font-medium">{selectedCustomer.name}</span>
-                        </div>
-                        <div>
-                          <span className="text-blue-700">User ID:</span>
-                          <span className="ml-2 font-medium">{selectedCustomer.userId}</span>
-                        </div>
-                        <div>
-                          <span className="text-blue-700">Phone:</span>
-                          <span className="ml-2 font-medium">{selectedCustomer.phone}</span>
-                        </div>
-                        <div>
-                          <span className="text-blue-700">Email:</span>
-                          <span className="ml-2 font-medium">{selectedCustomer.email}</span>
-                        </div>
-                        <div>
-                          <span className="text-blue-700">Aadhaar:</span>
-                          <span className="ml-2 font-medium">{selectedCustomer.aadhaarNumber}</span>
-                        </div>
-                        <div>
-                          <span className="text-blue-700">Status:</span>
-                          <span className="ml-2 font-medium text-green-600">{selectedCustomer.status}</span>
-                        </div>
-                      </div>
-                    </div>
+              <Filter
+                onShopChange={handleShopChange}
+                onUserChange={handleUserChange}
+                userId={userId}
+                shopId={shopId}
+              />
+
+              {/* Hidden form fields for validation */}
+              <div className="hidden">
+                <FormField
+                  control={form.control}
+                  name="userId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
                   )}
-                </div>
-              </CardContent>
-            </Card>
+                />
+                <FormField
+                  control={form.control}
+                  name="shopId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-            {/* Card Configuration */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <CreditCard className="h-5 w-5 mr-2" />
-                  Card Configuration
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div>
-                    <Label htmlFor="cardType">Card Type *</Label>
-                    <Select value={formData.cardType} onValueChange={(value) => handleInputChange('cardType', value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="STANDARD">Standard Card</SelectItem>
-                        <SelectItem value="PREMIUM">Premium Card</SelectItem>
-                        <SelectItem value="VIP">VIP Card</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label>Card Number</Label>
-                    <Input
-                      value="Auto-generated on creation"
-                      disabled
-                      className="bg-gray-100"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="initialBalance">Initial Balance (₹)</Label>
-                    <Input
-                      id="initialBalance"
-                      type="number"
-                      value={formData.initialBalance}
-                      onChange={(e) => handleInputChange('initialBalance', e.target.value)}
-                      placeholder="0.00"
-                      min="0"
-                      step="0.01"
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="initialPoints">Initial Points</Label>
-                    <Input
-                      id="initialPoints"
-                      type="number"
-                      value={formData.initialPoints}
-                      onChange={(e) => handleInputChange('initialPoints', e.target.value)}
-                      placeholder="0"
-                      min="0"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <Label htmlFor="notes">Notes</Label>
-                    <Textarea
-                      id="notes"
-                      value={formData.notes}
-                      onChange={(e) => handleInputChange('notes', e.target.value)}
-                      placeholder="Optional notes about the card issuance"
-                      rows={3}
-                    />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              {/* Display validation errors */}
+              {form.formState.errors.userId && (
+                <p className="text-sm text-red-600 mt-2">{form.formState.errors.userId.message}</p>
+              )}
+              {form.formState.errors.shopId && (
+                <p className="text-sm text-red-600 mt-2">{form.formState.errors.shopId.message}</p>
+              )}
 
-            {/* Document Verification */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center">
-                  <FileImage className="h-5 w-5 mr-2" />
-                  Document Verification
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <Label>Customer Photo</Label>
-                    <div className="mt-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileUpload('userPhoto', e.target.files?.[0] || null)}
-                        className="hidden"
-                        id="userPhoto"
-                      />
-                      <label
-                        htmlFor="userPhoto"
-                        className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
-                      >
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-sm text-gray-600 mt-2">
-                          {documents.userPhoto ? documents.userPhoto.name : 'Upload Photo'}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Aadhaar Front</Label>
-                    <div className="mt-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileUpload('aadhaarFront', e.target.files?.[0] || null)}
-                        className="hidden"
-                        id="aadhaarFront"
-                      />
-                      <label
-                        htmlFor="aadhaarFront"
-                        className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
-                      >
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-sm text-gray-600 mt-2">
-                          {documents.aadhaarFront ? documents.aadhaarFront.name : 'Upload Front'}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <Label>Aadhaar Back</Label>
-                    <div className="mt-2">
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={(e) => handleFileUpload('aadhaarBack', e.target.files?.[0] || null)}
-                        className="hidden"
-                        id="aadhaarBack"
-                      />
-                      <label
-                        htmlFor="aadhaarBack"
-                        className="cursor-pointer flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-lg hover:border-gray-400"
-                      >
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-sm text-gray-600 mt-2">
-                          {documents.aadhaarBack ? documents.aadhaarBack.name : 'Upload Back'}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-                <p className="text-sm text-gray-500 mt-4">
-                  Documents are required for card verification and will be reviewed before activation.
-                </p>
-              </CardContent>
-            </Card>
-
-            {/* Card Preview */}
-            {selectedCustomer && (
+              {/* Card Configuration */}
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center">
-                    <QrCode className="h-5 w-5 mr-2" />
-                    Card Preview
+                    <CreditCard className="h-5 w-5 mr-2" />
+                    Card Configuration
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg p-6 text-white max-w-md">
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <h3 className="text-lg font-bold">KISNA REWARD CARD</h3>
-                        <p className="text-sm opacity-90">{formData.cardType}</p>
-                      </div>
-                      <div className="w-8 h-8 bg-white/20 rounded"></div>
-                    </div>
-                    <div className="mb-4">
-                      <p className="text-2xl font-mono tracking-wider">**** **** ****</p>
-                    </div>
-                    <div className="flex justify-between">
-                      <div>
-                        <p className="text-xs opacity-75">CARDHOLDER</p>
-                        <p className="font-medium">{selectedCustomer.name.toUpperCase()}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs opacity-75">VALID THRU</p>
-                        <p className="font-medium">12/29</p>
-                      </div>
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <FormField
+                      control={form.control}
+                      name="type"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Card Type *</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select card type" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              <SelectItem value="STANDARD">Standard Card</SelectItem>
+                              <SelectItem value="PREMIUM">Premium Card</SelectItem>
+                              <SelectItem value="VIP">VIP Card</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="cardNo"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Card Number *</FormLabel>
+                          <div className="flex space-x-2">
+                            <FormControl>
+                              <Input
+                                placeholder="Auto-generated"
+                                {...field}
+                                readOnly
+                                className="bg-gray-100"
+                              />
+                            </FormControl>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={generateCardNumber}
+                              disabled={form.formState.isSubmitting}
+                            >
+                              Generate
+                            </Button>
+                          </div>
+                          <FormDescription>
+                            Click generate to create a unique card number
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="points"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Initial Points</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder='Enter the initial points'
+                              {...field}
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            Optional initial points for the card
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
                   </div>
                 </CardContent>
               </Card>
-            )}
 
-            {/* Action Buttons */}
-            <div className="flex justify-end space-x-4">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={resetForm}
-                disabled={isLoading}
-              >
-                Reset Form
-              </Button>
-              <Button
-                type="submit"
-                disabled={isLoading || !formData.userId}
-                className="min-w-32"
-              >
-                {isLoading ? (
-                  <div className="flex items-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                    Issuing...
-                  </div>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    Issue Card
-                  </>
-                )}
-              </Button>
+              {/* Card Preview */}
+              {userId && cardNo && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center">
+                      <QrCode className="h-5 w-5 mr-2" />
+                      Card Preview
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg p-6 text-white max-w-md">
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <h3 className="text-lg font-bold">KISNA REWARD CARD</h3>
+                          <p className="text-sm opacity-90">{type}</p>
+                        </div>
+                        <div className="w-8 h-8 bg-white/20 rounded"></div>
+                      </div>
+                      <div className="mb-4">
+                        <p className="text-lg font-mono tracking-wider">{cardNo}</p>
+                      </div>
+                      <div className="flex justify-between">
+                        <div className="text-right">
+                          <p className="text-xs opacity-75">POINTS {points || 0}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {/* Action Buttons */}
+              <div className="flex justify-end space-x-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={resetForm}
+                  disabled={form.formState.isSubmitting}
+                >
+                  Reset Form
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={!form.formState.isValid || form.formState.isSubmitting || !isCardNoAvailable}
+                  className="min-w-32"
+                >
+                  {form.formState.isSubmitting ? (
+                    <div className="flex items-center">
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Issuing...
+                    </div>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Issue Card
+                    </>
+                  )}
+                </Button>
+              </div>
             </div>
-          </div>
-        </form>
+          </form>
+        </Form>
       </main>
     </div>
   )

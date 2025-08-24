@@ -49,7 +49,7 @@ export function ShopPerformance() {
     }, [fetchShops]);
 
     const handleShopClick = (shopId: string,name:string) => {
-        router.push(`/admin/billing/shops?shop=${shopId}&name=${name}`);
+        router.push(`/admin/billing/shops?shopId=${shopId}&name=${name}`);
     }
 
     return (

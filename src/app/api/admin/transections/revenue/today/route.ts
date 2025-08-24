@@ -39,7 +39,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }
             },
             _sum: {
-                productPrice: true
+                total: true
             }
         });
         return NextResponse.json({
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             status: "success",
             isOperational: true,
             data: {
-                totalRevenue: totalRevenue._sum.productPrice? Number(totalRevenue._sum.productPrice) : 0
+                totalRevenue: totalRevenue._sum.total ? Number(totalRevenue._sum.total) : 0
             },
             statusCode: 200
         }, { status: 200 });

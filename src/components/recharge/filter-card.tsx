@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Search, Filter, Calendar } from "lucide-react";
+import { Search, Filter, Calendar, Download } from "lucide-react";
 
 interface FilterOption {
     value: string;
@@ -37,6 +37,12 @@ interface FilterCardProps {
         icon?: React.ComponentType<{ className?: string }>;
     }>;
 
+    // Export button props
+    showExportButton?: boolean;
+    exportButtonText?: string;
+    onExport?: () => void;
+    exportIcon?: React.ComponentType<{ className?: string }>;
+
     // General props
     title?: string;
     showClearButton?: boolean;
@@ -70,6 +76,12 @@ export const FilterCard = ({
     // Custom filters
     customFilters = [],
 
+    // Export button
+    showExportButton = false,
+    exportButtonText = "Export",
+    onExport,
+    exportIcon: ExportIcon = Download,
+
     // General
     title = "Filters",
     showClearButton = true,
@@ -88,13 +100,22 @@ export const FilterCard = ({
         }
     };
 
+    const handleExport = () => {
+        if (onExport) {
+            onExport();
+        } else {
+            console.warn('Export function not provided');
+        }
+    };
+
     // Calculate grid columns based on visible filters
     const visibleFiltersCount = [
         showSearch,
         showDateFilter && dateFilter !== undefined,
         showStatusFilter && statusFilter !== undefined,
         ...customFilters.map(() => true),
-        showClearButton
+        showClearButton,
+        showExportButton
     ].filter(Boolean).length;
 
     const gridCols = Math.min(visibleFiltersCount, 6);
@@ -183,6 +204,20 @@ export const FilterCard = ({
                             </div>
                         );
                     })}
+
+                    {/* Export Button */}
+                    {showExportButton && (
+                        <div className="max-w-xs">
+                            <Button
+                                variant="outline"
+                                onClick={handleExport}
+                                className="w-full h-10"
+                            >
+                                <ExportIcon className="h-4 w-4 mr-2" />
+                                {exportButtonText}
+                            </Button>
+                        </div>
+                    )}
 
                     {/* Clear Filters Button */}
                     {showClearButton && (

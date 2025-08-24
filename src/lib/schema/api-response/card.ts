@@ -2,6 +2,8 @@ import { z } from 'zod/v4';
 import { paginationSchema } from "@/lib/schema/page";
 import { cardStatusEnum } from "@/lib/schema/card";
 import { documentSchema } from '@/lib/schema/api-response/document';
+import { cardInformation } from '@/lib/schema/api-response/billing';
+import { cardTypeEnum } from '@/lib/schema/card';
 
 export const ActiveCardsCountWithPercentageChangeSchema = z.object({
     totalCards: z.number(),
@@ -20,6 +22,7 @@ const cardSchema = z.object({
     }),
     points: z.number(),
     status: cardStatusEnum,
+    type: cardTypeEnum,
 });
 
 export const cardSchemaWithPagination = z.object({
@@ -54,3 +57,13 @@ export const cardPendingSchemaWithPagination = z.object({
 });
 
 export type CardPendingSchemaWithPagination = z.infer<typeof cardPendingSchemaWithPagination>;
+
+
+export const information = cardInformation.omit({lastActivity: true}).extend({
+    points: z.number(),
+    type: cardTypeEnum,
+    expiryDate: z.date(),
+    url: z.url()
+});
+
+export type Information = z.infer<typeof information>;

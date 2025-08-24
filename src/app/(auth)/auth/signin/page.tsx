@@ -19,7 +19,7 @@ export default function SignInPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
-    const result = await signIn('credentials', {
+    const result = await signIn('identifier-password', {
       userId,
       password,
       redirect: true,
@@ -57,7 +57,7 @@ export default function SignInPage() {
                     type="text"
                     value={userId}
                     onChange={(e) => setUserId(e.target.value)}
-                    placeholder="Enter your User ID"
+                    placeholder="Enter your User ID/Email/Phone Number"
                     required
                   />
                 </div>
@@ -85,6 +85,15 @@ export default function SignInPage() {
                     className="text-sm text-blue-600 hover:underline"
                   >
                     Forgot Password?
+                  </Link>
+                  
+                </div>
+                <div className="text-center">
+                  <Link
+                    href="/auth/email"
+                    className="text-sm text-blue-600 hover:underline"
+                  >
+                    Sign in with Email
                   </Link>
                   <p className="text-sm text-gray-500">
                     Don&apos;t have an account? Contact your administrator.

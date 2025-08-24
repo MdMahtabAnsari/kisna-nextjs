@@ -12,7 +12,8 @@ import { Loader2 } from "lucide-react";
 interface TransactionRowProps {
     transaction: TransectionFilter;
     onViewDetails: (transaction: TransectionFilter) => void;
-    onRefund: (transactionId: string) => void;
+    onRefund?: (transactionId: string) => void;
+    showRefundButton?: boolean;
     loadingAction?: string;
     actionType?: 'refund';
 }
@@ -22,6 +23,7 @@ export function TransactionRow({
     transaction,
     onViewDetails,
     onRefund,
+    showRefundButton=false,
     loadingAction,
     actionType
 
@@ -44,6 +46,9 @@ export function TransactionRow({
             <TableCell className="font-medium text-red-600">
                 ₹{transaction.productPrice}
             </TableCell>
+            <TableCell>
+                {transaction.quantity}
+            </TableCell>
             <TableCell className="font-medium text-green-600">
                 {transaction.pointsUsed} pts
             </TableCell>
@@ -63,11 +68,11 @@ export function TransactionRow({
                     >
                         <Eye className="h-4 w-4" />
                     </Button>
-                    {transaction.status === 'COMPLETED' && (
+                    {transaction.status === 'COMPLETED' && showRefundButton && (
                         <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => onRefund(transaction.id)}
+                            onClick={() => onRefund?.(transaction.id)}
                             disabled={isThisTransactionLoading}
                             className="text-orange-600"
                         >

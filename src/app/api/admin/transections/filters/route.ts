@@ -115,6 +115,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                         },
                         {
                             productName: { contains: identifier, mode: 'insensitive' }
+                        },
+                        {
+                            id: { contains: identifier, mode: 'insensitive' }
                         }
                     ]
                 }),
@@ -180,6 +183,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                         },
                         {
                             productName: { contains: identifier, mode: 'insensitive' }
+                        },
+                        {
+                            id: { contains: identifier, mode: 'insensitive' }
                         }
                     ]
                 }),
@@ -187,6 +193,9 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             },
             skip: (pageInt - 1) * limitInt,
             take: limitInt,
+            orderBy:{
+                createdAt: 'desc'
+            },
             select: {
                 id: true,
                 productName: true,
@@ -194,6 +203,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 pointsUsed: true,
                 createdAt: true,
                 status: true,
+                quantity: true,
                 card: {
                     select: {
                         id: true,

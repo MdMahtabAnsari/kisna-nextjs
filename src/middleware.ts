@@ -50,6 +50,6 @@ export default withAuth(
 export const config = {
   matcher: [
     // Match all paths except the following:
-    "/((?!$|api/auth|api/otp|api/reset-password|auth/signin|unauthorized|email|_next|favicon.ico).*)",
+    "/((?!$|api/auth|api/otp|api/reset-password|auth/signin|auth/email|auth/forgot-password|unauthorized|email|_next|favicon.ico).*)",
   ],
 };

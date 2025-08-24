@@ -56,7 +56,8 @@ export const transectionFilter = z.object({
     shop: shopByIdAndName,
     productName: z.string(),
     productPrice: z.number(),
-    pointsUsed: z.number()
+    pointsUsed: z.number(),
+    quantity: z.number(),
 });
 
 export type TransectionFilter = z.infer<typeof transectionFilter>;

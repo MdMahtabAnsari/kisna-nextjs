@@ -39,3 +39,8 @@ yarn-error.log*
 next-env.d.ts
 
 generated
+
+.env
+.env.local
+
+docker/database

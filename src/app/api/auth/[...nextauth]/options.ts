@@ -3,13 +3,20 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db/prisma";
 import { Role } from "@/lib/schema/auth";
 import bcrypt from 'bcryptjs'
+import EmailProvider from "next-auth/providers/email";
+import { sendEmail } from "@/lib/mail";
+import { MagicLinkEmail } from "../../../../../emails/magic-link";
+import { render } from "@react-email/components";
+import * as React from "react";
+import { PrismaAdapter } from "@auth/prisma-adapter"
 
 
 export const authOptions: NextAuthOptions = {
+     adapter: PrismaAdapter(prisma),
     providers: [
         CredentialsProvider({
-            id: "credentials",
-            name: "Credentials",
+            id: "identifier-password",
+            name: "Identifier Password",
             credentials: {
                 userId: { label: "userId", type: "text", placeholder: "userId" },
                 password: { label: "Password", type: "password", placeholder: "Password" }
@@ -45,10 +52,27 @@ export const authOptions: NextAuthOptions = {
                 };
             }
         }),
+
+        EmailProvider({
+            async sendVerificationRequest({ identifier: email, url }) {
+                // const user = await prisma.user.findUnique({ where: { email } });
+                // if (!user) throw new Error(`User not found`);
+                const { host } = new URL(url);
+                try {
+                    const html = await render(React.createElement(MagicLinkEmail, { url, email }));
+                    await sendEmail({
+                        to: email,
+                        subject: `Sign in to ${host}`,
+                        html,
+                    });
+                } catch (error) {
+                    throw new Error(`Email could not be sent: ${error instanceof Error ? error.message : error}`);
+                }
+            }
+        }),
     ],
     pages: {
         signIn: "/auth/signin",
-        signOut: "/auth/signout",
     },
     session: {
         strategy: "jwt",
@@ -57,7 +81,20 @@ export const authOptions: NextAuthOptions = {
     },
     secret: process.env.NEXTAUTH_SECRET,
     callbacks: {
-        async signIn() {
+        async signIn({ user, account }) {
+            if (account?.provider === "email") {
+                const email = typeof user.email === "string" ? user.email : undefined;
+                if (!email) return false;
+                const dbUser = await prisma.user.findUnique({ where: { email } });
+                if (!dbUser || dbUser.status !== "APPROVED") {
+                    return false;
+                }
+            } else {
+                if (user.status !== "APPROVED") {
+                    console.log("[signIn callback] Credentials not approved");
+                    return false;
+                }
+            }
             return true;
         },
 

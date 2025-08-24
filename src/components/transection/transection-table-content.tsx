@@ -13,15 +13,17 @@ import { TransectionFilter } from "@/lib/schema/api-response/transection";
 interface Props {
     transactions: TransectionFilter[];
     onViewDetails: (transaction: Props['transactions'][number]) => void;
-    onRefund: (transactionId: string) => void;
-    loadingActions: Record<string, 'refund'>;
+    onRefund?: (transactionId: string) => void;
+    loadingActions?: Record<string, 'refund'>;
+    showRefundButton?: boolean;
 }
 
 export function TransectionTableContent({
     transactions,
     onViewDetails,
     onRefund,
-    loadingActions
+    loadingActions,
+    showRefundButton
 }: Props) {
     return (
         <Table>
@@ -32,7 +34,8 @@ export function TransectionTableContent({
                     <TableHead>Customer</TableHead>
                     <TableHead>Shop</TableHead>
                     <TableHead>Product</TableHead>
-                    <TableHead>Amount</TableHead>
+                    <TableHead>Product Price</TableHead>
+                    <TableHead>Quantity</TableHead>
                     <TableHead>Points Used</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead>Status</TableHead>
@@ -47,8 +50,10 @@ export function TransectionTableContent({
                             transaction={transaction}
                             onRefund={onRefund}
                             onViewDetails={onViewDetails}
-                            loadingAction={loadingActions[transaction.id] ? transaction.id : undefined}
-                            actionType={loadingActions[transaction.id]} />
+                            loadingAction={loadingActions ? loadingActions[transaction.id] : undefined}
+                            actionType={loadingActions ? loadingActions[transaction.id] : undefined}
+                            showRefundButton={showRefundButton}
+                        />
                     ))
                 }
             </TableBody>

@@ -6,15 +6,16 @@ import { TransectionFilter } from "@/lib/schema/api-response/transection";
 
 interface TransactionModalProps {
     transection: TransectionFilter;
-    onRefund: (transactionId: string) => void;
+    onRefund?: (transactionId: string) => void;
+    showRefundButton?: boolean;
 }
 
-export function TransectionModal({ transection, onRefund }: TransactionModalProps) {
+export function TransectionModal({ transection, onRefund, showRefundButton=false }: TransactionModalProps) {
     const isOpen = useTransactionModalStore((state) => state.isOpen);
     const onClose = useTransactionModalStore((state) => state.onClose);
 
     const handleRefund = () => {
-        onRefund(transection.id);
+        onRefund?.(transection.id);
         onClose();
     };
 
@@ -28,6 +29,7 @@ export function TransectionModal({ transection, onRefund }: TransactionModalProp
             <TransectionDetail
                 transection={transection}
                 onRefund={handleRefund}
+                showRefundButton={showRefundButton}
             />
         </Modal>
     );

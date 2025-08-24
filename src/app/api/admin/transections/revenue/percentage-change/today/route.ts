@@ -37,7 +37,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 status: 'COMPLETED'
             },
             _sum: {
-                productPrice: true
+                total: true
             }
         });
         const todayRevenue = await prisma.transaction.aggregate({
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }
             },
             _sum: {
-                productPrice: true
+                total: true
             }
         });
         const lastDayRevenue = await prisma.transaction.aggregate({
@@ -61,22 +61,22 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 }
             },
             _sum: {
-                productPrice: true
+                total: true
             }
         });
-        const todayProductPrice = todayRevenue._sum.productPrice ? Number(todayRevenue._sum.productPrice) : 0;
-        const lastDayProductPrice = lastDayRevenue._sum.productPrice ? Number(lastDayRevenue._sum.productPrice) : 0;
+        const todayTotal = todayRevenue._sum.total ? Number(todayRevenue._sum.total) : 0;
+        const lastDayTotal = lastDayRevenue._sum.total ? Number(lastDayRevenue._sum.total) : 0;
 
-        const percentageChange = lastDayProductPrice > 0
-            ? ((todayProductPrice - lastDayProductPrice) / lastDayProductPrice) * 100
-            : (todayProductPrice > 0 ? 100 : 0);
+        const percentageChange = lastDayTotal > 0
+            ? ((todayTotal - lastDayTotal) / lastDayTotal) * 100
+            : (todayTotal > 0 ? 100 : 0);
 
         return NextResponse.json({
             message: "Revenue statistics retrieved successfully",
             status: "success",
             isOperational: true,
             data: {
-                totalRevenue: totalRevenue._sum.productPrice ? Number(totalRevenue._sum.productPrice) : 0,
+                totalRevenue: totalRevenue._sum.total ? Number(totalRevenue._sum.total) : 0,
                 percentageChange
             },
             statusCode: 200

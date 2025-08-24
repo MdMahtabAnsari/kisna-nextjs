@@ -3,6 +3,10 @@ import { prisma } from "@/lib/db/prisma";
 import { ApiResponseSchema } from "@/lib/schema/api-response/api-response";
 import { getToken } from "next-auth/jwt";
 import { idObj } from "@/lib/schema/common";
+import * as React from "react";
+import { render } from "@react-email/components";
+import { sendEmail } from "@/lib/mail";
+import { BlockUserEmail } from '../../../../../../emails/block-user';
 
 export async function PUT(request: NextRequest): Promise<NextResponse<ApiResponseSchema>> {
     try {
@@ -74,6 +78,14 @@ export async function PUT(request: NextRequest): Promise<NextResponse<ApiRespons
                 performedById: token.id as string,
                 description: `User: ${user.name} has been blocked by ${token.name}`
             }
+        });
+
+        const html = await render(React.createElement(BlockUserEmail, { name: user.name, email: user.email }));
+
+        await sendEmail({
+            to: user.email,
+            subject: "Your account has been blocked",
+            html: html
         });
 
         return NextResponse.json({

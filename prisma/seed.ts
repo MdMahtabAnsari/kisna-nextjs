@@ -1,4 +1,3 @@
-
 import { faker } from '@faker-js/faker';
 import { prisma } from "../src/lib/db/prisma";
 import {
@@ -21,14 +20,14 @@ async function hashPassword(password: string): Promise<string> {
   return await bcrypt.hash(password, 10);
 }
 
-// Helper function to generate card number
+// Helper function to generate card number (16 digits)
 function generateCardNumber(): string {
-  return faker.finance.creditCardNumber('#### #### #### ####');
+  return faker.string.numeric(16);
 }
 
 // Helper function to generate CVV
 function generateCVV(): string {
-  return faker.finance.creditCardCVV();
+  return faker.string.numeric(3);
 }
 
 // Helper function to generate user ID
@@ -101,7 +100,7 @@ async function main() {
     data: {
       email: 'admin@example.com',
       name: 'System Administrator',
-      phone: '+911234567890',
+      phone: '1234567890',
       userId: 'ADM000001',
       password: await hashPassword('admin123'),
       role: Role.ADMIN,
@@ -120,7 +119,7 @@ async function main() {
       data: {
         email: faker.internet.email(),
         name: faker.person.fullName(),
-        phone: `+91${faker.string.numeric(10)}`,
+        phone: `${faker.string.numeric(10)}`,
         userId: generateUserId(),
         aadhaarNumber: faker.helpers.maybe(() => faker.string.numeric(12), { probability: 0.8 }),
         photo: faker.helpers.maybe(() => faker.image.avatar(), { probability: 0.6 }),
@@ -145,7 +144,7 @@ async function main() {
       data: {
         email: faker.internet.email(),
         name: faker.person.fullName(),
-        phone: `+91${faker.string.numeric(10)}`,
+        phone: `${faker.string.numeric(10)}`,
         userId: generateUserId(),
         aadhaarNumber: faker.string.numeric(12),
         photo: faker.image.avatar(),
@@ -172,7 +171,7 @@ async function main() {
         ownerId: shopOwners[i].id,
         status: faker.helpers.arrayElement([ShopStatus.RUNNING, ShopStatus.CLOSED]),
         address: faker.location.streetAddress({ useFullAddress: true }),
-        phone: `+91${faker.string.numeric(10)}`,
+        phone: `${faker.string.numeric(10)}`,
         email: faker.internet.email(),
         description: faker.helpers.maybe(() => faker.lorem.paragraph(), { probability: 0.7 }),
         photo: faker.helpers.maybe(() => faker.image.url(), { probability: 0.5 }),
@@ -202,11 +201,15 @@ async function main() {
     }
 
     // Create shop working hours
+    const openHour = faker.number.int({ min: 8, max: 10 });
+    const closeHour = faker.number.int({ min: 18, max: 22 });
+    const today = new Date();
+    
     await prisma.shopWorkingHour.create({
       data: {
         shopId: shop.id,
-        openTime: faker.date.recent({ days: 1 }),
-        closeTime: faker.date.soon({ days: 1 })
+        openTime: new Date(today.getFullYear(), today.getMonth(), today.getDate(), openHour, 0, 0),
+        closeTime: new Date(today.getFullYear(), today.getMonth(), today.getDate(), closeHour, 0, 0)
       }
     });
   }
@@ -226,20 +229,27 @@ async function main() {
 
   console.log('💰 Created exchange rates');
 
-  // Create cards for approved users only (role USER, not shop owners or admins)
+  // Create cards for approved users only
   const approvedUsers = users.filter(user => user.status === UserStatus.APPROVED && user.role === Role.USER);
   const cards = [];
 
   for (let i = 0; i < approvedUsers.length; i++) {
     const user = approvedUsers[i];
+    const shop = faker.helpers.arrayElement(shops);
+    
+    // Generate card expiry date (3 years from now)
+    const expiryDate = new Date();
+    expiryDate.setFullYear(expiryDate.getFullYear() + 3);
+    
     const card = await prisma.card.create({
       data: {
         cardNumber: generateCardNumber(),
         cardHolder: user.name,
-        expiryDate: faker.date.future({ years: 3 }),
+        expiryDate: expiryDate,
         cvv: generateCVV(),
         url: faker.internet.url(),
-        points: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 }),
+        shopId: shop.id,
+        points: faker.number.float({ min: 100, max: 2000, fractionDigits: 2 }),
         userId: user.id,
         createdById: adminUser.id,
         approvedById: faker.helpers.maybe(() => adminUser.id, { probability: 0.8 }),
@@ -264,10 +274,13 @@ async function main() {
     const shop = faker.helpers.arrayElement(runningShops);
     const rechargeBy = faker.helpers.arrayElement(shopOwners);
 
+    const rechargePoints = faker.number.float({ min: 50, max: 500, fractionDigits: 2 });
+    const rechargeAmount = faker.number.float({ min: 5, max: 50, fractionDigits: 2 });
+
     const recharge = await prisma.recharge.create({
       data: {
         cardId: card.id,
-        points: faker.number.float({ min: 50, max: 500, fractionDigits: 2 }),
+        points: rechargePoints,
         rechargeById: rechargeBy.id,
         shopId: shop.id
       }
@@ -278,7 +291,7 @@ async function main() {
       data: {
         paymentId: faker.helpers.maybe(() => `PAY${faker.string.numeric(10)}`, { probability: 0.8 }),
         orderId: `ORD${faker.string.numeric(12)}`,
-        amount: faker.number.float({ min: 5, max: 50, fractionDigits: 2 }),
+        amount: rechargeAmount,
         status: faker.helpers.arrayElement(Object.values(PaymentStatus)),
         cardId: card.id,
         rechargeId: recharge.id
@@ -288,20 +301,28 @@ async function main() {
 
   console.log('🔄 Created recharges and payments');
 
-  // Create transactions
-  for (let i = 0; i < 150; i++) {
+  // Create transactions with proper quantity and total calculation
+  for (let i = 0; i < 300; i++) {
     if (activeCards.length === 0 || runningShops.length === 0 || approvedUsers.length === 0) break;
 
     const card = faker.helpers.arrayElement(activeCards);
     const shop = faker.helpers.arrayElement(runningShops);
     const user = faker.helpers.arrayElement(approvedUsers);
 
+    // Generate transaction data
+    const productPrice = faker.number.float({ min: 10, max: 200, fractionDigits: 2 });
+    const quantity = faker.number.int({ min: 1, max: 5 });
+    const total = productPrice * quantity;
+    const pointsUsed = faker.number.float({ min: total * 0.5, max: total, fractionDigits: 2 });
+
     await prisma.transaction.create({
       data: {
         cardId: card.id,
         productName: faker.commerce.productName(),
-        productPrice: faker.number.float({ min: 10, max: 500, fractionDigits: 2 }),
-        pointsUsed: faker.number.float({ min: 5, max: 100, fractionDigits: 2 }),
+        productPrice: productPrice,
+        quantity: quantity,
+        total: total,
+        pointsUsed: pointsUsed,
         shopId: shop.id,
         status: faker.helpers.arrayElement(Object.values(TransactionStatus)),
         userId: user.id
@@ -309,27 +330,29 @@ async function main() {
     });
   }
 
-  console.log('🛒 Created transactions');
+  console.log('🛒 Created transactions with proper calculations');
 
-  // Create documents for users only (not admin or shop owners)
-  // Create all 3 document types for each user with role USER
+  // Create documents for users only
   const regularUsers = users.filter(user => user.role === Role.USER);
   const documentTypes = [DocumentType.PHOTO, DocumentType.AADHAAR_FRONT, DocumentType.AADHAAR_BACK];
 
   for (const user of regularUsers) {
-    // Create all 3 document types for each user
-    for (const docType of documentTypes) {
+    // Create random documents for each user (1-3 documents)
+    const numDocs = faker.number.int({ min: 1, max: 3 });
+    const selectedDocTypes = faker.helpers.arrayElements(documentTypes, numDocs);
+    
+    for (const docType of selectedDocTypes) {
       try {
         await prisma.document.create({
           data: {
-            url: faker.internet.url(),
+            url: `${faker.internet.url()}/document/${docType.toLowerCase()}/${user.userId}`,
             type: docType,
             userId: user.id
           }
         });
-      } catch {
+      } catch (error) {
         // Skip if duplicate userId+type combination already exists
-        console.log(`Skipping duplicate document type ${docType} for user ${user.userId}`);
+        console.log(`Skipping duplicate document type ${docType} for user ${user.userId}`,error);
       }
     }
   }
@@ -355,41 +378,54 @@ async function main() {
 
   console.log('🔐 Created OTPs');
 
-  // Create logs
+  // Create logs with proper LogType enum values
   const allUsers = [adminUser, ...users, ...shopOwners];
+  const logTypes = Object.values(LogType);
+  const entityTypes = Object.values(EntityType);
+
   for (let i = 0; i < 200; i++) {
     if (allUsers.length === 0) break;
 
     const performedBy = faker.helpers.arrayElement(allUsers);
+    const entityType = faker.helpers.arrayElement(entityTypes);
+    const logType = faker.helpers.arrayElement(logTypes);
+
+    // Generate realistic entity IDs based on entity type
+    let entityId: string;
+    switch (entityType) {
+      case EntityType.USER:
+        entityId = faker.helpers.arrayElement(allUsers).id;
+        break;
+      case EntityType.SHOP:
+        entityId = shops.length > 0 ? faker.helpers.arrayElement(shops).id : faker.string.uuid();
+        break;
+      case EntityType.CARD:
+        entityId = cards.length > 0 ? faker.helpers.arrayElement(cards).id : faker.string.uuid();
+        break;
+      default:
+        entityId = faker.string.uuid();
+    }
 
     await prisma.log.create({
       data: {
-        entityType: faker.helpers.arrayElement(Object.values(EntityType)),
-        entityId: faker.string.uuid(),
-        logType: faker.helpers.arrayElement(Object.values(LogType)),
+        entityType: entityType,
+        entityId: entityId,
+        logType: logType,
         description: faker.helpers.maybe(() => faker.lorem.sentence(), { probability: 0.7 }),
         performedById: performedBy.id,
-        beforeChange: faker.helpers.maybe(() => ({ field: 'value' }), { probability: 0.5 }),
-        afterChange: faker.helpers.maybe(() => ({ field: 'new_value' }), { probability: 0.5 })
+        beforeChange: faker.helpers.maybe(() => ({ 
+          status: faker.helpers.arrayElement(['PENDING', 'ACTIVE', 'BLOCKED']),
+          points: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 })
+        }), { probability: 0.5 }),
+        afterChange: faker.helpers.maybe(() => ({ 
+          status: faker.helpers.arrayElement(['ACTIVE', 'APPROVED', 'COMPLETED']),
+          points: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 })
+        }), { probability: 0.5 })
       }
     });
   }
 
   console.log('📝 Created logs');
-
-  // Create verification tokens
-  for (let i = 0; i < 20; i++) {
-    await prisma.verificationToken.create({
-      data: {
-        identifier: faker.internet.email(),
-        token: faker.string.uuid(),
-        expires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days from now
-      }
-    });
-  }
-
-  console.log('🔗 Created verification tokens');
-
   // Summary
   const counts = await Promise.all([
     prisma.user.count(),
@@ -403,7 +439,11 @@ async function main() {
     prisma.document.count(),
     prisma.oTP.count(),
     prisma.log.count(),
-    prisma.verificationToken.count()
+    prisma.verificationToken.count(),
+    prisma.rechargeExchangeRate.count(),
+    prisma.shopBussinessDetail.count(),
+    prisma.shopWorkingDay.count(),
+    prisma.shopWorkingHour.count()
   ]);
 
   console.log('\n📊 Seed Summary:');
@@ -419,6 +459,10 @@ async function main() {
   console.log(`🔐 OTPs: ${counts[9]}`);
   console.log(`📝 Logs: ${counts[10]}`);
   console.log(`🔗 Verification Tokens: ${counts[11]}`);
+  console.log(`💱 Exchange Rates: ${counts[12]}`);
+  console.log(`🏢 Business Details: ${counts[13]}`);
+  console.log(`📅 Shop Working Days: ${counts[14]}`);
+  console.log(`⏰ Shop Working Hours: ${counts[15]}`);
 
   console.log('\n✅ Database seeded successfully!');
   console.log('\n🔑 Default Login Credentials:');

@@ -10,9 +10,9 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  // directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -67,8 +67,8 @@ model Shop {
   owner           User                 @relation(fields: [ownerId], references: [id])
   status          ShopStatus           @default(RUNNING)
   address         String
-  phone           String
-  email           String
+  phone           String               @unique
+  email           String               @unique
   description     String?
   photo           String?
   rechargeRecords Recharge[]           @relation("RechargePerformedInShop")
@@ -77,9 +77,10 @@ model Shop {
   updatedAt       DateTime             @updatedAt
   workingDays     ShopWorkingDay[]     @relation("ShopWorkingDay")
   workingHours    ShopWorkingHour[]    @relation("ShopWorkingHour")
-  categoryId      String?
-  category        ShopCategory?        @relation("ShopCategory", fields: [categoryId], references: [id])
+  categoryId      String
+  category        ShopCategory         @relation("ShopCategory", fields: [categoryId], references: [id])
   businessDetails ShopBussinessDetail? @relation("ShopBussinessDetail")
+  cards           Card[]               @relation("ShopCard")
 }
 
 model ShopBussinessDetail {
@@ -142,6 +143,8 @@ model Card {
   expiryDate   DateTime
   cvv          String
   url          String
+  shopId       String
+  shop         Shop          @relation("ShopCard", fields: [shopId], references: [id])
   points       Decimal       @default(0) @db.Decimal(10, 2)
   userId       String
   user         User          @relation("UserCard", fields: [userId], references: [id])
@@ -224,7 +227,9 @@ model Transaction {
   card         Card              @relation("CardTransaction", fields: [cardId], references: [id])
   productName  String
   productPrice Decimal           @db.Decimal(10, 2)
+  quantity     Int               @default(1)
   pointsUsed   Decimal           @db.Decimal(10, 2)
+  total        Decimal           @db.Decimal(10, 2)
   shopId       String
   shop         Shop              @relation("TransactionShop", fields: [shopId], references: [id])
   status       TransactionStatus @default(PENDING)
@@ -250,7 +255,8 @@ model Document {
   user      User         @relation("UserDocument", fields: [userId], references: [id])
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
-  @@unique([userId,type])
+
+  @@unique([userId, type])
 }
 
 enum DocumentType {
@@ -301,22 +307,21 @@ enum LogType {
   BLOCK
   UNBLOCK
   // Add these based on your schema:
-  REJECT          // For rejecting cards, users, shops
-  RECHARGE        // For card recharge operations
-  TRANSACTION     // For purchase transactions
-  PAYMENT         // For payment processing
-  EXPIRE          // For card expiration
-  REFUND          // For transaction/payment refunds
-  VERIFY          // For email/phone verification
-  PASSWORD_RESET  // For password reset operations
-  STATUS_CHANGE   // For general status changes
-  LOGOUT          // For user logout tracking
+  REJECT // For rejecting cards, users, shops
+  RECHARGE // For card recharge operations
+  TRANSACTION // For purchase transactions
+  PAYMENT // For payment processing
+  EXPIRE // For card expiration
+  REFUND // For transaction/payment refunds
+  VERIFY // For email/phone verification
+  PASSWORD_RESET // For password reset operations
+  STATUS_CHANGE // For general status changes
+  LOGOUT // For user logout tracking
   // Add scheduled operation types
-  SCHEDULED_UPDATE    // For any scheduled updates
-  AUTO_EXPIRE        // For automatic expiration
-  SCHEDULED_CLEANUP  // For data cleanup jobs
-  SYSTEM_UPDATE      // For system-initiated updates
-
+  SCHEDULED_UPDATE // For any scheduled updates
+  AUTO_EXPIRE // For automatic expiration
+  SCHEDULED_CLEANUP // For data cleanup jobs
+  SYSTEM_UPDATE // For system-initiated updates
 }
 
 model OTP {

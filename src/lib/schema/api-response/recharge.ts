@@ -1,4 +1,4 @@
-import {z} from "zod/v4";
+import { z } from "zod/v4";
 import { rechargeStatusEnum } from "@/lib/schema/recharge";
 import { paginationSchema } from "@/lib/schema/page";
 
@@ -30,7 +30,7 @@ const rechargeBySchema = z.object({
     name: z.string()
 });
 
-export const rechargeFilter=z.object({
+export const rechargeFilter = z.object({
     card: cardSchema,
     payment: paymentSchema.nullable(),
     id: z.uuid(),
@@ -48,24 +48,11 @@ export const rechargeWithPaginationSchema = z.object({
 
 export type RechargeWithPaginationSchema = z.infer<typeof rechargeWithPaginationSchema>;
 
-// id: string;
-//     card: {
-//         user: {
-//             id: string;
-//             userId: string;
-//         };
-//         id: string;
-//         cardNumber: string;
-//     };
-//     payment: {
-//         id: string;
-//         status: $Enums.PaymentStatus;
-//         paymentId: string | null;
-//         amount: Decimal;
-//     } | null;
-//     rechargeBy: {
-//         id: string;
-//         name: string;
-//     };
-//     points: Decimal;
-//     createdAt: Date;
+export const exchangeSchema = z.object({
+    id: z.uuid(),
+    points: z.number(),
+    amount: z.number()
+
+})
+
+export type ExchangeSchema = z.infer<typeof exchangeSchema>;

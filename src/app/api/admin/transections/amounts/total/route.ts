@@ -27,7 +27,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
         }
         const totalAmount = await prisma.transaction.aggregate({
             _sum: {
-                productPrice: true
+                total: true
             },
         });
 
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             status: "success",
             isOperational: true,
             data: {
-                totalAmount: Number(totalAmount._sum.productPrice).toFixed(2)
+                totalAmount: Number(totalAmount._sum.total).toFixed(2)
             },
             statusCode: 200
         }, { status: 200 });

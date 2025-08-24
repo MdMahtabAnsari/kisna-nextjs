@@ -4,7 +4,7 @@
 import { useRouter } from 'next/navigation'
 
 import { toast } from 'sonner'
-import { Download } from 'lucide-react'
+import { Download,ArrowLeft } from 'lucide-react'
 import { Stats } from '@/components/recharge/stats'
 import { RechargeTable } from '@/components/recharge/recharge-table'
 import { Header } from "@/components/header"
@@ -33,7 +33,8 @@ export default function RechargeHistoryPage() {
           },
           {
             label: "Recharge Cards",
-            onClick: () => router.push('/admin/recharge')
+            onClick: () => router.push('/admin/recharge'),
+            icon: ArrowLeft
           }
         ]}
       />

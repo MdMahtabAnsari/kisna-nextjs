@@ -1,7 +1,9 @@
 import { apiClient } from "./api";
 import { ApiResponseSchema } from "@/lib/schema/api-response/api-response";
 import { AxiosError } from "axios";
-import { RechargeFilter } from "@/lib/schema/recharge";
+import { RechargeFilter,CreatePayment,VerifyPayment } from "@/lib/schema/recharge";
+import { CardTypeObj } from "@/lib/schema/card";
+
 
 export const getTodayRechargeCount = async (): Promise<ApiResponseSchema> => {
     try {
@@ -105,6 +107,63 @@ export const getTotalRechargeAmount = async (): Promise<ApiResponseSchema> => {
         return response.data;
     } catch (error) {
         console.error('Error fetching total recharge amount:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+};
+
+export const getExhangeRate =  async(params:CardTypeObj): Promise<ApiResponseSchema> => {
+    try{
+        const response = await apiClient.get("/api/recharges/exchanges", { params });
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching exchange rate:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+};
+
+export const createRechargePayment = async (data: CreatePayment): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.post("/api/admin/recharges/create-payment", data);
+        return response.data;
+    } catch (error) {
+        console.error('Error creating recharge payment:', error);
+        if (error instanceof AxiosError) {
+            return error.response?.data as ApiResponseSchema;
+        }
+        return {
+            message: "An unexpected error occurred",
+            status: "error",
+            isOperational: false,
+            statusCode: 500,
+            data: null
+        };
+    }
+};
+
+export const verifyRechargePayment = async (data: VerifyPayment): Promise<ApiResponseSchema> => {
+    try {
+        const response = await apiClient.post("/api/recharges/verify-payment", data);
+        return response.data;
+    } catch (error) {
+        console.error('Error verifying recharge payment:', error);
         if (error instanceof AxiosError) {
             return error.response?.data as ApiResponseSchema;
         }
