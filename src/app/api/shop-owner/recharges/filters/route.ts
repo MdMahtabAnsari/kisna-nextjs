@@ -58,12 +58,22 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
         const pageInt = page ? parseInt(page) : 1;
         const limitInt = limit ? parseInt(limit) : 10;
 
-        const dayFilter = days ? {
-            createdAt: {
-                gte: startOfDay(subDays(new Date(), Number(days))),
-                lte: endOfDay(new Date())
+        const now = new Date();
+        const dayFilter = days === "1"
+            ? {
+                createdAt: {
+                    gte: startOfDay(now),
+                    lte: endOfDay(now)
+                }
             }
-        } : {};
+            : days
+                ? {
+                    createdAt: {
+                        gte: startOfDay(subDays(now, Number(days) - 1)),
+                        lte: endOfDay(now)
+                    }
+                }
+                : {};
 
         const rechargeCount = await prisma.recharge.count({
             where: {
@@ -107,7 +117,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                     ]
                 }),
                 ...(status && { payment: { status: status } }),
-                rechargeById:token.id as string
+                rechargeById: token.id as string
             }
         });
         if (rechargeCount === 0) {
@@ -168,7 +178,7 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             },
             skip: (pageInt - 1) * limitInt,
             take: limitInt,
-            orderBy:{
+            orderBy: {
                 createdAt: 'desc'
             },
             select: {

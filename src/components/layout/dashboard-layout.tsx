@@ -75,6 +75,7 @@ const adminMenuItems: MenuItem[] = [
     submenu: [
       { label: 'All Cards', href: '/admin/cards' },
       { label: 'Pending Approval', href: '/admin/cards/pending' },
+      { label: 'Add Card', href: '/admin/cards/new' },
       { label: 'QR Scan Lookup', href: '/admin/cards/scan' },
     ]
   },
@@ -108,6 +109,7 @@ const adminMenuItems: MenuItem[] = [
     icon: BarChart3,
     href: '/admin/billing',
     submenu: [
+      { label: "Shop Performance", href: '/admin/billing' },
       { label: 'Shop-wise Billing', href: '/admin/billing/shops' },
       { label: 'Date-wise Reports', href: '/admin/billing/reports' },
       { label: 'Card Activity', href: '/admin/billing/activity' },

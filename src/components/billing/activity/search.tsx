@@ -42,7 +42,7 @@ export const CardSearch: React.FC<CardSearchProps> = ({
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="flex space-x-4">
+                <div className="flex flex-col gap-3 sm:flex-row sm:space-x-4">
                     <div className="flex-1">
                         <Input
                             placeholder="Enter card number"
@@ -52,14 +52,15 @@ export const CardSearch: React.FC<CardSearchProps> = ({
                     </div>
                     <Button
                         onClick={() => searchCard(cardNo)}
+                        className="w-full sm:w-auto"
                     >
                         Search
                     </Button>
                 </div>
                 <div className="mt-4 text-center text-sm text-gray-500">
                     <p>Demo Card Numbers to try:</p>
-                    <div className="mt-2 flex justify-center space-x-4">
-                        {cards && cards.length>0 && cards.map(card => (
+                    <div className="mt-2 flex flex-wrap justify-center gap-2">
+                        {cards && cards.length > 0 && cards.map(card => (
                             <Button
                                 variant="outline"
                                 key={card.cardNumber}

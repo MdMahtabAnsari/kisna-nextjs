@@ -56,12 +56,22 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
             }, { status: 400 });
         }
         const { cardNo, days, activity, page, limit } = parsedBody.data;
-        const dayFilter = days ? {
-            createdAt: {
-                gte: startOfDay(subDays(new Date(), Number(days))),
-                lte: endOfDay(new Date())
+        const now = new Date();
+        const dayFilter = days === "1"
+            ? {
+                createdAt: {
+                    gte: startOfDay(now),
+                    lte: endOfDay(now)
+                }
             }
-        } : {};
+            : days
+                ? {
+                    createdAt: {
+                        gte: startOfDay(subDays(now, Number(days) - 1)),
+                        lte: endOfDay(now)
+                    }
+                }
+                : {};
         const pageInt = parseInt(page);
         const limitInt = parseInt(limit);
         if (activity === "RECHARGE") {
