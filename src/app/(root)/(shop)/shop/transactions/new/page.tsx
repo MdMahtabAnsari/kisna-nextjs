@@ -1,12 +1,7 @@
-'use client'
-import { Button } from '@/components/ui/button'
-import { useRouter } from 'next/navigation'
 import { Transaction } from '@/components/shop-owner/transection/new-transection/transection'
-import { ArrowLeft } from 'lucide-react'
 
 
 export default function NewTransaction() {
-  const router = useRouter()
 
   return (
     <div className="space-y-6">
