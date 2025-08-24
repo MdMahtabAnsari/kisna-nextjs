@@ -44,7 +44,6 @@ export function Transaction() {
             )
         );
     };
-    
     const onProcessTransection = async () => {
         if(!cardNo || cardNo.trim() === '') {
             return toast.error('Please enter a valid card number');
@@ -57,6 +56,7 @@ export function Transaction() {
             toast.success('Transaction processed successfully');
             setCart([]);
             setCardNo(null);
+            setCardInfo(null);
         } else {
             toast.error(result.message || 'Failed to process transaction');
         }

@@ -10,26 +10,28 @@ import Link from 'next/link'
 import { DEMO_MODE } from '@/lib/demo-data'
 import { Badge } from '@/components/ui/badge'
 import { User, Shield, Store } from 'lucide-react'
+import {useRouter} from 'next/navigation'
 
 export default function SignInPage() {
-  const [userId, setUserId] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsLoading(true)
     const result = await signIn('identifier-password', {
-      userId,
+      identifier,
       password,
-      redirect: true,
-      callbackUrl: '/customer/dashboard'
+      redirect: false,
     })
     if (result?.error) {
       toast.error(result.error)
     } else {
       toast.success('Signed in successfully!')
       // Redirect or perform any other actions
+      router.push('/customer/dashboard')
     }
     setIsLoading(false)
   }
@@ -51,13 +53,13 @@ export default function SignInPage() {
             <CardContent>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <Label htmlFor="userId">User ID</Label>
+                  <Label htmlFor="identifier">User ID</Label>
                   <Input
-                    id="userId"
+                    id="identifier"
                     type="text"
-                    value={userId}
-                    onChange={(e) => setUserId(e.target.value)}
-                    placeholder="Enter your User ID/Email/Phone Number"
+                    value={identifier}
+                    onChange={(e) => setIdentifier(e.target.value)}
+                    placeholder="Enter your UserId/Email/Phone Number"
                     required
                   />
                 </div>
@@ -134,7 +136,7 @@ export default function SignInPage() {
                     variant="outline"
                     className="w-full mt-2"
                     onClick={() => {
-                      setUserId('ADM000001')
+                      setIdentifier('ADM000001')
                       setPassword('admin123')
                     }}
                   >
@@ -150,7 +152,7 @@ export default function SignInPage() {
                     <Badge className="bg-blue-500 hover:bg-blue-600">Business</Badge>
                   </div>
                   <div className="space-y-1 text-sm">
-                    <p><strong>User ID:</strong> USR780652</p>
+                    <p><strong>User ID:</strong> USR896843</p>
                     <p><strong>Password:</strong> shop123</p>
                     <p className="text-blue-700">• Manage customers</p>
                     <p className="text-blue-700">• Process recharges</p>
@@ -161,7 +163,7 @@ export default function SignInPage() {
                     variant="outline"
                     className="w-full mt-2"
                     onClick={() => {
-                      setUserId('USR780652')
+                      setIdentifier('USR896843')
                       setPassword('shop123')
                     }}
                   >
@@ -177,8 +179,8 @@ export default function SignInPage() {
                     <Badge className="bg-green-500 hover:bg-green-600">Personal</Badge>
                   </div>
                   <div className="space-y-1 text-sm">
-                    <p><strong>User ID:</strong> USR408395</p>
-                    <p><strong>Password:</strong> user123</p>
+                    <p><strong>User ID:</strong> maraj5823248829</p>
+                    <p><strong>Password:</strong> User@123</p>
                     <p className="text-green-700">• View card details</p>
                     <p className="text-green-700">• Self recharge</p>
                     <p className="text-green-700">• Transaction history</p>
@@ -188,8 +190,8 @@ export default function SignInPage() {
                     variant="outline"
                     className="w-full mt-2"
                     onClick={() => {
-                      setUserId('USR408395')
-                      setPassword('user123')
+                      setIdentifier('maraj5823248829')
+                      setPassword('User@123')
                     }}
                   >
                     Auto Fill

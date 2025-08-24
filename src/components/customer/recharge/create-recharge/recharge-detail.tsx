@@ -29,47 +29,50 @@ export const RechargeDetails: React.FC<RechargeDetailsProps> = ({
         setRechargeAmount(amount);
     }
 
-    const handleRecharge = async () => {
-        setLoading(true);
-        const response = await createRechargePayment({ cardNo: details.cardNumber, amount: parseFloat(rechargeAmount) });
-        if (response.status === 'success') {
-            const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID
-            if (!key) {
-                toast.error("Razorpay key not configured");
-                setLoading(false);
-                return;
-            }
-            // Check if Razorpay is loaded
-            if (!window.Razorpay) {
-                toast.error("Payment service not loaded. Please refresh the page.");
-                setLoading(false);
-                return;
-            }
-            const paymentObj = new window.Razorpay({
-                key: key,
-                order_id: response.data.id,
-                ...response.data,
-                handler: async (response: RazorpayResponse) => {
-                    const verifyResponse = await verifyRechargePayment({
-                        orderId: response.razorpay_order_id,
-                        paymentId: response.razorpay_payment_id,
-                        signature: response.razorpay_signature
-                    });
-                    if (verifyResponse.status === 'success') {
-                        toast.success("Recharge successful");
-                        setRechargeAmount("");
-                    } else {
-                        toast.error(verifyResponse.message || "Failed to verify payment");
-                    }
+    // ...existing code...
+const handleRecharge = async () => {
+    setLoading(true);
+    const response = await createRechargePayment({ cardNo: details.cardNumber, amount: parseFloat(rechargeAmount) });
+    if (response.status === 'success') {
+        const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+        if (!key) {
+            toast.error("Razorpay key not configured");
+            setLoading(false);
+            return;
+        }
+        if (!window.Razorpay) {
+            toast.error("Payment service not loaded. Please refresh the page.");
+            setLoading(false);
+            return;
+        }
+        const paymentObj = new window.Razorpay({
+            key: key,
+            order_id: response.data.id,
+            ...response.data,
+            handler: async (response: RazorpayResponse) => {
+                const verifyResponse = await verifyRechargePayment({
+                    orderId: response.razorpay_order_id,
+                    paymentId: response.razorpay_payment_id,
+                    signature: response.razorpay_signature
+                });
+                if (verifyResponse.status === 'success') {
+                    toast.success("Recharge successful");
+                    setRechargeAmount("");
+                     window.location.reload(); // <-- Reloads the page
+                } else {
+                    toast.error(verifyResponse.message || "Failed to verify payment");
                 }
-            });
-            paymentObj.open();
-        }
-        else {
-            toast.error(response.message || "Failed to create recharge payment");
-        }
+                setLoading(false); // <-- Move here!
+            }
+        });
+        paymentObj.open();
+        // Remove setLoading(false) here
+    } else {
+        toast.error(response.message || "Failed to create recharge payment");
         setLoading(false);
     }
+}
+// ...existing code...
 
     return (
         <Card className="mt-6">

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { ApiResponseSchema } from "@/lib/schema/api-response/api-response";
 import { emailOTPSchema } from "@/lib/schema/otp";
 import { sign } from "jsonwebtoken";
+import { fromError } from "zod-validation-error";
 
 export async function POST(req: NextRequest): Promise<NextResponse<ApiResponseSchema>> {
     try {
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponseSc
         if (!emailOTP.success) {
             return NextResponse.json({
                 success: false,
-                message: `Invalid email format: ${emailOTP.error.message}`,
+                message: `Invalid email format: ${fromError(emailOTP.error).message}`,
                 status: "error",
                 isOperational: true,
                 data: null,
@@ -101,8 +102,9 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponseSc
         return response;
 
     } catch (error) {
+        console.error("Error verifying OTP:", error);
         return NextResponse.json({
-            message: `Internal server error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+            message: `Internal server error`,
             status: "error",
             isOperational: true,
             data: null,

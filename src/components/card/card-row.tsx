@@ -1,9 +1,6 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
-import { Eye, Edit, MoreHorizontal } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 import { CardSchema } from '@/lib/schema/api-response/card'
 import { Badge } from '@/components/ui/badge'
 import { CardTypeEnum } from '@/lib/schema/card'
@@ -26,8 +23,7 @@ export const getCardTypeBadge = (type:CardTypeEnum) => {
     }
 };
 
-export function CardRow({ card, onApproveCard }: CardRowProps) {
-    const router = useRouter()
+export function CardRow({ card}: CardRowProps) {
 
     return (
         <TableRow key={card.id}>

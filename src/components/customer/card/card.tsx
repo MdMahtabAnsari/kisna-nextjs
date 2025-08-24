@@ -6,6 +6,7 @@ import { getCardTypeBadge } from "@/components/card/card-row";
 import { Information } from "@/lib/schema/api-response/card";
 import { CardTypeEnum } from "@/lib/schema/card";
 import { CardStatusEnum } from "@/lib/schema/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Prop {
     card: Information
@@ -369,3 +370,72 @@ export function RewardCardWithLargeQR({
         </Card>
     );
 }
+
+export const RewardCardSkeleton: React.FC = () => (
+    <Card className="bg-gradient-to-r from-gray-500 via-gray-600 to-gray-700 text-white relative overflow-hidden opacity-75">
+        {/* Background pattern */}
+        <div className="absolute inset-0 bg-black/10 bg-[radial-gradient(white_1px,transparent_1px)] [background-size:20px_20px] opacity-20" />
+
+        <CardHeader className="relative">
+            <div className="flex items-center justify-between">
+                <div>
+                    <CardTitle>
+                        <Skeleton className="h-6 w-40 mb-2" />
+                    </CardTitle>
+                    <div className="flex items-center space-x-2 mt-1">
+                        <Skeleton className="h-4 w-16" />
+                        <span className="text-white/70">•</span>
+                        <Skeleton className="h-4 w-24" />
+                    </div>
+                </div>
+                <Skeleton className="h-8 w-8 rounded-full" />
+            </div>
+        </CardHeader>
+
+        <CardContent className="relative">
+            <div className="space-y-4">
+                {/* Card Holder Name */}
+                <div>
+                    <div className="text-sm text-white/70 uppercase tracking-wide">
+                        Card Holder
+                    </div>
+                    <Skeleton className="h-5 w-32" />
+                </div>
+
+                {/* Card Number */}
+                <div>
+                    <div className="text-sm text-white/70 uppercase tracking-wide">
+                        Card Number
+                    </div>
+                    <Skeleton className="h-6 w-44" />
+                </div>
+
+                {/* Points and QR Code */}
+                <div className="pt-2 border-t border-white/20">
+                    <div className="flex justify-between items-center">
+                        {/* Points Section */}
+                        <div className="flex-1">
+                            <div className="text-sm text-white/70 uppercase tracking-wide">
+                                Reward Points
+                            </div>
+                            <Skeleton className="h-6 w-16" />
+                        </div>
+
+                        {/* QR Code Section */}
+                        <div className="flex flex-col items-center ml-4">
+                            <div className="text-xs text-white/70 uppercase tracking-wide mb-1">
+                                QR Code
+                            </div>
+                            <Skeleton className="h-20 w-20 rounded-lg" />
+                        </div>
+                    </div>
+                </div>
+
+                {/* Status indicator for inactive cards */}
+                <div className="mt-3 p-2 bg-black/30 rounded-lg">
+                    <Skeleton className="h-4 w-40 mx-auto" />
+                </div>
+            </div>
+        </CardContent>
+    </Card>
+);

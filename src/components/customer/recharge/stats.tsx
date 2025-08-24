@@ -67,7 +67,7 @@ export const Stats = () => {
             }
 
             <StatsCard
-                title="Success Rate"
+                title="Last Recharge"
                 value={lastRecharge ? new Date(lastRecharge).toLocaleDateString('en-IN', {
                             year: 'numeric',
                             month: '2-digit',

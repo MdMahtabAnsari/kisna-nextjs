@@ -1,11 +1,11 @@
 "use client";
 import { RechargeDetails, RechargeDetailsSkeleton } from "@/components/customer/recharge/create-recharge/recharge-detail";
 import { useState, useEffect } from "react";
-import { CardInfo, CardInfoSkeleton } from "@/components/customer/recharge/create-recharge/card-info";
 import { getCardInformation } from "@/lib/api//user/card";
 import { Information } from "@/lib/schema/api-response/card";
 import { toast } from "sonner";
 import { CreditCard } from "lucide-react";
+import { RewardCardWithLargeQR, RewardCardSkeleton } from '@/components/customer/card/card';
 
 
 export const Recharge = () => {
@@ -47,9 +47,7 @@ export const Recharge = () => {
 
     return (
         <>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {info !== null ? <CardInfo myCard={info} /> : <CardInfoSkeleton />}
-            </div>
+            {info !== null ? <RewardCardWithLargeQR card={info} /> : <RewardCardSkeleton />}
             {info !== null ? <RechargeDetails details={info} /> : <RechargeDetailsSkeleton />}
         </>
     );

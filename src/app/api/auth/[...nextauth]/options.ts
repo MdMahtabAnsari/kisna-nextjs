@@ -12,22 +12,26 @@ import { PrismaAdapter } from "@auth/prisma-adapter"
 
 
 export const authOptions: NextAuthOptions = {
-     adapter: PrismaAdapter(prisma),
+    adapter: PrismaAdapter(prisma),
     providers: [
         CredentialsProvider({
             id: "identifier-password",
             name: "Identifier Password",
             credentials: {
-                userId: { label: "userId", type: "text", placeholder: "userId" },
+                identifier: { label: "identifier", type: "text", placeholder: "userId/email/phone" },
                 password: { label: "Password", type: "password", placeholder: "Password" }
             },
             async authorize(credentials) {
-                if (!credentials?.userId || !credentials?.password) {
-                    throw new Error("UserId and password are required");
+                if (!credentials?.identifier || !credentials?.password) {
+                    throw new Error("Identifier and password are required");
                 }
                 const user = await prisma.user.findFirst({
                     where: {
-                        userId: credentials.userId
+                        OR: [
+                            { userId: credentials.identifier },
+                            { email: credentials.identifier },
+                            { phone: credentials.identifier }
+                        ]
                     }
                 });
                 if (!user) {

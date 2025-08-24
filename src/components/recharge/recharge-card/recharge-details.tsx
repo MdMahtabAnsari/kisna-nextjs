@@ -32,13 +32,12 @@ export const RechargeDetails: React.FC<RechargeDetailsProps> = ({
         setLoading(true);
         const response = await createRechargePayment({ cardNo: details.cardNumber, amount: parseFloat(rechargeAmount) });
         if (response.status === 'success') {
-            const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID
+            const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
             if (!key) {
                 toast.error("Razorpay key not configured");
                 setLoading(false);
                 return;
             }
-            // Check if Razorpay is loaded
             if (!window.Razorpay) {
                 toast.error("Payment service not loaded. Please refresh the page.");
                 setLoading(false);
@@ -57,17 +56,19 @@ export const RechargeDetails: React.FC<RechargeDetailsProps> = ({
                     if (verifyResponse.status === 'success') {
                         toast.success("Recharge successful");
                         setRechargeAmount("");
+                         window.location.reload(); // <-- Reloads the page
                     } else {
                         toast.error(verifyResponse.message || "Failed to verify payment");
                     }
+                    setLoading(false); // <-- Move here!
                 }
             });
             paymentObj.open();
-        }
-        else {
+            // Remove setLoading(false) here
+        } else {
             toast.error(response.message || "Failed to create recharge payment");
+            setLoading(false);
         }
-        setLoading(false);
     }
 
     return (
