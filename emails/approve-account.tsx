@@ -66,7 +66,7 @@ export const ApproveAccountEmail = ({
 
                     <Section style={buttonSection}>
                         <Button style={button} href={loginUrl}>
-                            Start Creating Cards
+                            Access your Account
                         </Button>
                     </Section>
 

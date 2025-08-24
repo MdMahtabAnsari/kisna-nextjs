@@ -81,7 +81,7 @@ export const TransactionReceiptEmail = ({
 
                     <Section style={summaryBox}>
                         <Text style={summaryTitle}>💰 Transaction Summary</Text>
-                        <Text style={summaryItem}>Total Items: <strong>{transactions.length}</strong></Text>
+                      Total Items: <strong>{transactions.reduce((sum, item) => sum + item.quantity, 0)}</strong>
                         <Text style={summaryItem}>Total Points Used: <strong>{totalPointsUsed} pts</strong></Text>
                         <Text style={balanceInfo}>Remaining Balance: <strong>{remainingBalance} pts</strong></Text>
                     </Section>

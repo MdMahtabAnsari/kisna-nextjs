@@ -7,10 +7,11 @@ interface Props {
     openDetails: (card: Props['cards'][number]) => void;
     handleApproveCard: (cardId: string) => void;
     handleRejectCard: (cardId: string) => void;
+    loadingActions: Record<string, 'approve' | 'reject'>;
 }
 
 
-export function CardsTableContent({ cards, openDetails, handleApproveCard, handleRejectCard }: Props) {
+export function CardsTableContent({ cards, openDetails, handleApproveCard, handleRejectCard, loadingActions }: Props) {
 
     return (
         <div className="rounded-md border">
@@ -34,6 +35,8 @@ export function CardsTableContent({ cards, openDetails, handleApproveCard, handl
                             openDetails={openDetails}
                             handleApproveCard={handleApproveCard}
                             handleRejectCard={handleRejectCard}
+                            loadingAction={loadingActions[item.id] ? item.id : undefined}
+                            actionType={loadingActions[item.id]}
                         />
                     ))}
                 </TableBody>

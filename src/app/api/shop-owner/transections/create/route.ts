@@ -218,7 +218,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
             });
         const emailHtml = await render(React.createElement(TransactionReceiptEmail, { transactions: formatedTransection, name: cardDetails.user.name, cardNo: cardNo, remainingBalance: Number(cardDetails.points), shopName: cardDetails.shop.name, totalPointsUsed: totalPrice }));
         await sendEmail({
-            to:cardDetails.user.name ,
+            to:cardDetails.user.email ,
             subject: "Your Transaction Receipt",
             html: emailHtml
         });

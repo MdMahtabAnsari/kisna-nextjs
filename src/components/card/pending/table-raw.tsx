@@ -1,17 +1,20 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { TableRow, TableCell } from "@/components/ui/table";
-import { Eye, CheckCircle, XCircle } from "lucide-react";
+import { Eye, CheckCircle, XCircle,Loader2 } from "lucide-react";
 import { CardPendingSchema } from "@/lib/schema/api-response/card";
 interface Props {
     card: CardPendingSchema;
     openDetails: (card: Props['card']) => void;
     handleApproveCard: (id: string) => void;
     handleRejectCard: (id: string) => void;
+    loadingAction?: string;
+    actionType?: 'approve' | 'reject';
 }
 
 
-export function CardTableRow({ card, openDetails, handleApproveCard, handleRejectCard }: Props) {
+export function CardTableRow({ card, openDetails, handleApproveCard, handleRejectCard, loadingAction, actionType }: Props) {
+    const isLoading = loadingAction === card.id;
     return (
         <TableRow key={card.id}>
             <TableCell className="font-medium">{card.cardNumber}</TableCell>
@@ -39,16 +42,26 @@ export function CardTableRow({ card, openDetails, handleApproveCard, handleRejec
                         size="sm"
                         onClick={() => handleApproveCard(card.id)}
                         className="bg-green-500 hover:bg-green-600"
+                        disabled={isLoading}
                     >
-                        <CheckCircle className="h-4 w-4 mr-1" />
+                        {isLoading && actionType === 'approve' ? (
+                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        ) : (
+                            <CheckCircle className="h-4 w-4 mr-1" />
+                        )}
                         Approve
                     </Button>
                     <Button
                         size="sm"
                         variant="destructive"
                         onClick={() => handleRejectCard(card.id)}
+                        disabled={isLoading}
                     >
-                        <XCircle className="h-4 w-4 mr-1" />
+                        {isLoading && actionType === 'reject' ? (
+                            <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                        ) : (
+                            <XCircle className="h-4 w-4 mr-1" />
+                        )}
                         Reject
                     </Button>
                 </div>
