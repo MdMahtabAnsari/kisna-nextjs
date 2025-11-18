@@ -1,11 +1,11 @@
 import { User } from 'lucide-react';
-import { Information } from '@/lib/schema/api-response/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getStatusBadge } from '@/components/recharge/recharge-row';
 import { getCardTypeBadge } from '@/components/card/card-row';
+import { CardRouterOutputs } from '@/server/api/routers/shop-owner/card';
 
 interface CustomerInfoCardProps {
-  customer: Information
+  customer: CardRouterOutputs['getCardInformation']['card'];
 }
 
 export function CustomerInfoCard({ customer }: CustomerInfoCardProps) {
@@ -32,8 +32,8 @@ export function CustomerInfoCard({ customer }: CustomerInfoCardProps) {
           </div>
         </div>
         <div className="text-right space-y-1">
-          <p className="text-sm text-green-700">Balance: ₹{customer.points}</p>
-          <p className="text-sm text-green-700">Points: {customer.points || 0}</p>
+          <p className="text-sm text-green-700">Balance: ₹{Number(customer.points)}</p>
+          <p className="text-sm text-green-700">Points: {Number(customer.points) || 0}</p>
         </div>
       </div>
     </div>

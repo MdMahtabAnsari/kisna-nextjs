@@ -4,17 +4,17 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AmountSelection } from "@/components/recharge/recharge-card/amount-selection";
 import { Summary } from "@/components/recharge/recharge-card/summary";
-import { Information } from "@/lib/schema/api-response/card";
 import { useState } from "react";
 import { Wallet, Plus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createRechargePayment, verifyRechargePayment } from "@/lib/api/recharge";
 import { toast } from "sonner";
 import { RazorpayResponse } from "@/components/providers/payment-provider";
+import { CardRouterOutputs } from "@/server/api/routers/admin/card";
+import {api} from "@/trpc/react";
 
 
 type RechargeDetailsProps = {
-    details: Information;
+    details: CardRouterOutputs['getCardInformations'];
 };
 
 
@@ -24,14 +24,17 @@ export const RechargeDetails: React.FC<RechargeDetailsProps> = ({
     const [rechargeAmount, setRechargeAmount] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(false);
 
+    const verifyPaymentMutation = api.common.recharge.verifyPayment.useMutation();
+    const createPaymentMutation = api.admin.recharge.createPayment.useMutation();
+
     const onAmountChange = (amount: string) => {
         setRechargeAmount(amount);
     }
 
     const handleRecharge = async () => {
         setLoading(true);
-        const response = await createRechargePayment({ cardNo: details.cardNumber, amount: parseFloat(rechargeAmount) });
-        if (response.status === 'success') {
+        try{
+        const response = await createPaymentMutation.mutateAsync({ cardNo: details.cardNumber, amount: parseFloat(rechargeAmount) });
             const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
             if (!key) {
                 toast.error("Razorpay key not configured");
@@ -45,28 +48,30 @@ export const RechargeDetails: React.FC<RechargeDetailsProps> = ({
             }
             const paymentObj = new window.Razorpay({
                 key: key,
-                order_id: response.data.id,
-                ...response.data,
+                order_id: response.id,
+                ...response,
                 handler: async (response: RazorpayResponse) => {
-                    const verifyResponse = await verifyRechargePayment({
-                        orderId: response.razorpay_order_id,
-                        paymentId: response.razorpay_payment_id,
-                        signature: response.razorpay_signature
-                    });
-                    if (verifyResponse.status === 'success') {
-                        toast.success("Recharge successful");
-                        setRechargeAmount("");
-                         window.location.reload(); // <-- Reloads the page
-                    } else {
-                        toast.error(verifyResponse.message || "Failed to verify payment");
+                    try{
+                        await verifyPaymentMutation.mutateAsync({
+                            orderId: response.razorpay_order_id,
+                            paymentId: response.razorpay_payment_id,
+                            signature: response.razorpay_signature
+                        });
+                        toast.success("Recharge successful!");
+                    } catch (error) {
+                        const message = error instanceof Error ? error.message : "An error occurred during payment verification";
+                        toast.error(message);
+                    } finally {
+                        setLoading(false);
                     }
-                    setLoading(false); // <-- Move here!
                 }
             });
             paymentObj.open();
             // Remove setLoading(false) here
-        } else {
-            toast.error(response.message || "Failed to create recharge payment");
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "An error occurred while creating payment";
+            toast.error(message);
+        }finally {
             setLoading(false);
         }
     }
@@ -92,7 +97,7 @@ export const RechargeDetails: React.FC<RechargeDetailsProps> = ({
                             <Summary
                                 rechargeAmount={rechargeAmount}
                                 type={details.type}
-                                currentPoints={details.points}
+                                currentPoints={Number(details.points)}
                             />
                         </div>
                     )}

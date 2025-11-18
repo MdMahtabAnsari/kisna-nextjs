@@ -1,13 +1,14 @@
 'use client';
 import { TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Role, UserStatus } from "@/lib/schema/auth";
-import { UserFilter } from "@/lib/schema/api-response/user";
+import { Role,UserStatus } from "../../../generated/prisma";
 import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
+import { UserRouterOutputs } from "@/server/api/routers/admin/user";
+
 
 interface UserRowProps {
-    user: UserFilter;
+    user: UserRouterOutputs['filterUsers']['users'][number];
     onApproveUser: (userId: string) => void;
     onBlockUser: (userId: string) => void;
     onUnBlockUser: (userId: string) => void;

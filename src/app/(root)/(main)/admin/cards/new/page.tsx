@@ -11,10 +11,10 @@ import { toast } from 'sonner'
 import { CreditCard, Save, QrCode } from 'lucide-react'
 import { Filter } from '@/components/card/new/filter'
 import { customAlphabet } from 'nanoid';
-import { createCardSchema, CreateCardSchema, cardNoObj } from '@/lib/schema/card'
-import { createCard, isCardNoAvailable as cardAvailiblity } from '@/lib/api/card'
+import { createCardSchema, CreateCardSchema, cardNo as cardNoSchema } from '@/lib/schema/card'
 import { useDebounceCallback } from 'usehooks-ts'
 import { useEffect, useState } from 'react'
+import { api } from '@/trpc/react'
 
 
 export default function IssueNewCardPage() {
@@ -25,14 +25,29 @@ export default function IssueNewCardPage() {
       type: 'STANDARD',
       userId: '',
       shopId: '',
-      points: '0'
+      points: ''
     },
     mode: 'onChange'
   })
 
-  const [isCardNoAvailable, setIsCardNoAvailable] = useState<boolean>(false);
   const [debounceCardNo, setDebounceCardNo] = useState<string>('');
   const debounceCardNoCheck = useDebounceCallback(setDebounceCardNo, 500)
+
+  const createCardMutation = api.admin.card.createCard.useMutation();
+
+  const { data: cardAvailabeData, } = api.common.card.isCardNoAvailable.useQuery(debounceCardNo,
+    {
+      enabled: cardNoSchema.safeParse(debounceCardNo).success
+    }
+  );
+
+  useEffect(() => {
+      if (cardAvailabeData && cardAvailabeData.available === false) {
+          form.setError('cardNo', { type: 'manual', message: 'Card number is already in use' });
+      } else {
+          form.clearErrors('cardNo');
+      }
+  }, [cardAvailabeData, form]);
 
   const generateCardNumber = () => {
     const cardNumber = customAlphabet('1234567890', 16)()
@@ -40,13 +55,13 @@ export default function IssueNewCardPage() {
   }
 
   const onSubmit = async (data: CreateCardSchema) => {
-    const response = await createCard(data);
-    if (response.status === 'success') {
-      toast.success('Card issued successfully!')
-      form.reset()
-    }
-    else {
-      toast.error('Failed to issue card')
+    try {
+      await createCardMutation.mutateAsync(data);
+      toast.success('Card issued successfully');
+      form.reset();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to issue card';
+      toast.error(message);
     }
   }
 
@@ -73,31 +88,6 @@ export default function IssueNewCardPage() {
 
   }, [cardNo, debounceCardNoCheck])
 
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debounceCardNo) {
-        if (!cardNoObj.safeParse({ cardNo: debounceCardNo }).success) {
-          setIsCardNoAvailable(false);
-          return;
-        }
-        const result = await cardAvailiblity({ cardNo: debounceCardNo });
-        if (result.status === "success") {
-          setIsCardNoAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("cardNo", {
-              type: "manual",
-              message: "Email is already taken",
-            });
-          }
-
-        } else {
-          setIsCardNoAvailable(false);
-          toast.error(result.message || "Failed to check card number availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debounceCardNo, form])
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -222,7 +212,7 @@ export default function IssueNewCardPage() {
                       name="points"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Initial Points</FormLabel>
+                          <FormLabel>Initial Points *</FormLabel>
                           <FormControl>
                             <Input
                               placeholder='Enter the initial points'
@@ -230,7 +220,7 @@ export default function IssueNewCardPage() {
                             />
                           </FormControl>
                           <FormDescription>
-                            Optional initial points for the card
+                            Set the initial points for the card
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -283,7 +273,7 @@ export default function IssueNewCardPage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={!form.formState.isValid || form.formState.isSubmitting || !isCardNoAvailable}
+                  disabled={!form.formState.isValid || form.formState.isSubmitting || cardAvailabeData?.available === false}
                   className="min-w-32"
                 >
                   {form.formState.isSubmitting ? (

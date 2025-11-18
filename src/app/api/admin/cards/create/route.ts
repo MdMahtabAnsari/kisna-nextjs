@@ -156,7 +156,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
                 cardHolder: user.name,
                 expiryDate: new Date(Date.now() + 3 * 365 * 24 * 60 * 60 * 1000), // Expires in 3 years
                 cvv,
-                url: uploadResult.secure_url,
+                // url: uploadResult.secure_url,
                 createdById: token.id as string,
             }
         });

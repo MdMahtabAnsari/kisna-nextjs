@@ -5,17 +5,21 @@ import { CartItems } from "@/components/shop-owner/transection/new-transection/c
 import { AddItemCard, Item } from "@/components/shop-owner/transection/new-transection/add-item";
 import { TransactionSummary, CartItem } from "@/components/shop-owner/transection/new-transection/summary";
 import { CustomerInfoCard, CustomerInfoCardSkeleton } from "@/components/shop-owner/transection/new-transection/customer-information-card";
-import { getCardInformation } from "@/lib/api/shop-owner/card";
-import { Information } from '@/lib/schema/api-response/card';
-import { useState, useEffect, useCallback } from "react";
+import { useState } from "react";
 import { toast } from 'sonner';
-import { createTransection } from "@/lib/api/shop-owner/transection";
+import { cardNo as cardNoSchema } from "@/lib/schema/card";
+import { api } from "@/trpc/react";
 
 export function Transaction() {
-    const [cardInfo, setCardInfo] = useState<Information | null>(null);
     const [cardNo, setCardNo] = useState<string | null>('');
     const [cart, setCart] = useState<CartItem[]>([]);
     const [isProcessing, setIsProcessing] = useState<boolean>(false);
+
+    const { data } = api.shopOwner.card.getCardInformation.useQuery(cardNo || '', {
+        enabled: cardNoSchema.safeParse(cardNo).success
+    })
+    const createTransactionMutation = api.shopOwner.transaction.createTransaction.useMutation();
+
 
     const onAddItems = (item: Item) => {
         const existingItem = cart.find((cartItem) => cartItem.name === item.name);
@@ -45,22 +49,24 @@ export function Transaction() {
         );
     };
     const onProcessTransection = async () => {
-        if(!cardNo || cardNo.trim() === '') {
-            return toast.error('Please enter a valid card number');
+        if (!cardNo || cardNo.trim() === '') {
+            toast.error('Please enter a valid card number');
             return;
         }
 
-        setIsProcessing(true);
-        const result = await createTransection({ cart, cardNo });
-        if (result.status === 'success') {
-            toast.success('Transaction processed successfully');
+
+        try {
+            setIsProcessing(true);
+            await createTransactionMutation.mutateAsync({ cart, cardNo });
             setCart([]);
             setCardNo(null);
-            setCardInfo(null);
-        } else {
-            toast.error(result.message || 'Failed to process transaction');
+            toast.success('Transaction processed successfully');
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'An error occurred while processing the transaction';
+            toast.error(message);
+        } finally {
+            setIsProcessing(false);
         }
-        setIsProcessing(false);
     };
 
     const removeFromCart = (name: string) => {
@@ -70,56 +76,39 @@ export function Transaction() {
     const onCardNoChange = (value: string) => {
         setCardNo(value);
     };
-    const fetchCard = useCallback(async () => {
-        if (!cardNo || cardNo.trim() === '') {
-            return;
-        }
-        setCardInfo(null);
-        const info = await getCardInformation(cardNo);
-        if (info.status === 'success') {
-            setCardInfo(info.data);
-        }
-        else {
-            toast.error(info.message || 'Failed to fetch card information');
-        }
-    }, [cardNo]);
-
-    useEffect(() => {
-        fetchCard();
-    }, [fetchCard]);
 
     return (
         <>
             <div className="lg:col-span-2 space-y-6">
                 <CustomerCardSearch cardNumber={cardNo || ''} onCardNumberChange={onCardNoChange} >
                     {
-                        cardNo && cardInfo && (
-                            <CustomerInfoCard customer={cardInfo} />
+                        cardNo && data && (
+                            <CustomerInfoCard customer={data.card} />
                         )
                     }
                     {
-                        cardNo && !cardInfo && (
+                        cardNo && !data && (
                             <CustomerInfoCardSkeleton />
                         )
                     }
                 </CustomerCardSearch>
                 {
-                    cardInfo && cardInfo.status === 'ACTIVE' && (
+                    data && data.card.status === 'ACTIVE' && (
                         <AddItemCard onAddItem={onAddItems} />
                     )
                 }
                 {
-                    cart.length > 0 && cardInfo && cardInfo.status === 'ACTIVE' && (
+                    cart.length > 0 && data && data.card.status === 'ACTIVE' && (
                         <CartItems cart={cart} updateQuantity={updateQuantity} removeFromCart={removeFromCart} />
                     )
                 }
             </div>
             <div >
                 {
-                    cardInfo && cardInfo.status === 'ACTIVE' && (
+                    data && data.card.status === 'ACTIVE' && (
                         <TransactionSummary
                             cart={cart}
-                            customer={cardInfo}
+                            customer={data.card}
                             onProcessTransaction={onProcessTransection}
                             isProcessing={isProcessing}
                         />
@@ -127,7 +116,7 @@ export function Transaction() {
                     )
                 }
                 {
-                    cardInfo && cardInfo.status === 'ACTIVE' && (
+                    data && data.card.status === 'ACTIVE' && (
                         <QuickAdd onAddToCart={onAddItems} />
                     )
                 }

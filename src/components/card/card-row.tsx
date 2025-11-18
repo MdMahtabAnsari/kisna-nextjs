@@ -1,16 +1,16 @@
 'use client'
 
 import { TableCell, TableRow } from '@/components/ui/table'
-import { CardSchema } from '@/lib/schema/api-response/card'
+import { CardRouterOutputs } from '@/server/api/routers/admin/card'
 import { Badge } from '@/components/ui/badge'
-import { CardTypeEnum } from '@/lib/schema/card'
+import { CardType } from '../../../generated/prisma'
 import { getStatusBadge } from '@/components/recharge/recharge-row'
 
 interface CardRowProps {
-    card: CardSchema
+    card: CardRouterOutputs['filterCards']['cards'][number]
     onApproveCard: (cardId: string, shouldBlock: boolean) => void
 }
-export const getCardTypeBadge = (type:CardTypeEnum) => {
+export const getCardTypeBadge = (type: CardType) => {
     switch (type) {
         case "STANDARD":
             return <Badge variant="default" className="bg-blue-500">Standard</Badge>

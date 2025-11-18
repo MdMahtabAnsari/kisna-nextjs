@@ -3,12 +3,12 @@
 import { Button } from '@/components/ui/button'
 import { TableCell, TableRow } from '@/components/ui/table'
 import { useRouter } from 'next/navigation'
-import { CardSchema } from '@/lib/schema/api-response/card'
 import { getStatusBadge } from '@/components/recharge/recharge-row'
 import { getCardTypeBadge } from '@/components/card/card-row'
 import { CreditCard } from 'lucide-react';
+import { CardRouterOutputs } from '@/server/api/routers/shop-owner/card'
 interface CardRowProps {
-    card: CardSchema
+    card: CardRouterOutputs['filteredCards']['cards'][number]
 }
 
 

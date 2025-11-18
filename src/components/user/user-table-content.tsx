@@ -1,9 +1,9 @@
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { UserFilter } from "@/lib/schema/api-response/user";
+import { UserRouterOutputs } from "@/server/api/routers/admin/user";
 import { UserRow } from "@/components/user/user-row";
 
 interface UserTableContentProps {
-    users: UserFilter[];
+    users: UserRouterOutputs['filterUsers']['users'];
     onBlockUser: (userId: string) => void;
     onUnBlockUser: (userId: string) => void;
     onApproveUser: (userId: string) => void;

@@ -3,9 +3,10 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Activity, ShoppingCart, TrendingUp } from 'lucide-react';
 import { CardStatistics } from '@/lib/schema/api-response/billing';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BillingRouterOutputs } from '@/server/api/routers/admin/billing';
 
 interface CardStatisticsProps {
-    cardInfo: CardStatistics;
+    cardInfo: BillingRouterOutputs['getCardStatistics'];
 }
 
 export const Statistics: React.FC<CardStatisticsProps> = ({ cardInfo }) => (
@@ -23,7 +24,7 @@ export const Statistics: React.FC<CardStatisticsProps> = ({ cardInfo }) => (
                         <span className="text-blue-600 font-bold text-sm">P</span>
                     </div>
                     <p className="text-sm text-gray-600">Current Points</p>
-                    <p className="text-xl font-bold text-blue-600">{cardInfo.points} pts</p>
+                    <p className="text-xl font-bold text-blue-600">{Number(cardInfo.points).toFixed(2)} pts</p>
                 </div>
                 <div className="text-center">
                     <ShoppingCart className="h-8 w-8 mx-auto mb-2 text-red-600" />

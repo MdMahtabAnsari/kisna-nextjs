@@ -1,9 +1,10 @@
 import {z} from "zod/v4";
+import {Role as RolePrisma, UserStatus as UserStatusPrisma} from "../../../generated/prisma";
 import { emailSchema } from "./common/common";
-export const userStatus = z.enum(["PENDING", "APPROVED", "BLOCKED"],{error: "Invalid user status"});
+export const userStatus = z.enum(UserStatusPrisma,{error: "Invalid user status"});
 export type UserStatus = z.infer<typeof userStatus>;
 
-export const role = z.enum(["USER", "SHOP_OWNER", "ADMIN"],{error: "Invalid user role"});
+export const role = z.enum(RolePrisma,{error: "Invalid user role"});
 export type Role = z.infer<typeof role>;
 
 

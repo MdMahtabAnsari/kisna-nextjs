@@ -6,13 +6,13 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { TransactionRow } from "@/components/transection/transection-row";
-import { TransectionFilter } from "@/lib/schema/api-response/transection";
+import { TransactionRouterOutput } from "@/server/api/routers/admin/transaction";
 
 
 
 interface Props {
-    transactions: TransectionFilter[];
-    onViewDetails: (transaction: Props['transactions'][number]) => void;
+    transactions: TransactionRouterOutput['filteredTransactions']['transactions'];
+    onViewDetails: (transaction: TransactionRouterOutput['filteredTransactions']['transactions'][number]) => void;
     onRefund?: (transactionId: string) => void;
     loadingActions?: Record<string, 'refund'>;
     showRefundButton?: boolean;

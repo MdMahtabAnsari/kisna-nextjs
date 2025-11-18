@@ -13,39 +13,14 @@ import { toast } from 'sonner'
 import { Store, Upload, Save, User as UserIcon } from 'lucide-react'
 import { createShopSchema, CreateShopSchema, bussinessIdentifier, shopIdentifier } from '@/lib/schema/shop'
 import { CldUploadWidget, CldImage } from 'next-cloudinary'
-import { getAllCategoriesWithIdAndName } from '@/lib/api/category'
-import { getAllActiveShopOwnerWithNameAndId, createShop, isShopAvailable, isShopBussinessAvailable } from '@/lib/api/shop'
 import { useDebounceCallback } from 'usehooks-ts'
+import {api} from '@/trpc/react'
 
 
 export default function AddShopPage() {
-  const [categories, setCategories] = useState<{ id: string; name: string }[] | null>(null);
-  const [users, setUsers] = useState<{ id: string; name: string }[] | null>(null);
 
-  const fetchDetails = async () => {
-    const [categoryResponse, userResponse] = await Promise.all([
-      getAllCategoriesWithIdAndName(),
-      getAllActiveShopOwnerWithNameAndId()
-    ]);
 
-    if (categoryResponse.status === "success") {
-      setCategories(categoryResponse.data.categories);
-    } else {
-      toast.error(categoryResponse.message);
-    }
-
-    if (userResponse.status === "success") {
-      setUsers(userResponse.data.users);
-    } else {
-      toast.error(userResponse.message);
-    }
-  }
-
-  useEffect(() => {
-    fetchDetails();
-  }, []);
-
-  const form = useForm<CreateShopSchema>({
+const form = useForm<CreateShopSchema>({
     resolver: zodResolver(createShopSchema),
     defaultValues: {
       name: '',
@@ -67,15 +42,22 @@ export default function AddShopPage() {
   const [debounceGstNumber, setDebounceGstNumber] = useState<string>('');
   const [debounceLicenseNumber, setDebounceLicenseNumber] = useState<string>('');
 
-  const [isEmailAvailable, setIsEmailAvailable] = useState<boolean>(false);
-  const [isPhoneAvailable, setIsPhoneAvailable] = useState<boolean>(false);
-  const [isGstNumberAvailable, setIsGstNumberAvailable] = useState<boolean>(false);
-  const [isLicenseNumberAvailable, setIsLicenseNumberAvailable] = useState<boolean>(false);
 
   const debounceEmailCheck = useDebounceCallback(setDebounceEmail, 500);
   const debouncePhoneCheck = useDebounceCallback(setDebouncePhone, 500);
   const debounceGstNumberCheck = useDebounceCallback(setDebounceGstNumber, 500);
   const debounceLicenseNumberCheck = useDebounceCallback(setDebounceLicenseNumber, 500);
+
+    const createShopMutation = api.admin.shop.createShop.useMutation();
+
+  const { data: categoryData } = api.admin.category.getCategoriesIdAndName.useQuery();
+  const { data: userData } = api.admin.shop.getShopOwnersIdAndName.useQuery();
+
+  const {data:emailData} = api.admin.shop.isShopAvailable.useQuery({email: debounceEmail}, {enabled: shopIdentifier.safeParse({ email: debounceEmail }).success});
+  const {data:phoneData} = api.admin.shop.isShopAvailable.useQuery({phone: debouncePhone}, {enabled: shopIdentifier.safeParse({ phone: debouncePhone }).success});
+  const {data:gstData} = api.admin.shop.isBussinesDetailsAvailable.useQuery({gstNumber: debounceGstNumber}, {enabled: bussinessIdentifier.safeParse({ gstNumber: debounceGstNumber }).success});
+  const {data:licenseData} = api.admin.shop.isBussinesDetailsAvailable.useQuery({licenseNumber: debounceLicenseNumber}, {enabled: bussinessIdentifier.safeParse({ licenseNumber: debounceLicenseNumber }).success});
+
 
   const email = form.watch('email');
   const phone = form.watch('phone');
@@ -91,118 +73,15 @@ export default function AddShopPage() {
       debounceLicenseNumberCheck(licenseNumber);
   }, [email, phone, gstNumber, licenseNumber, debounceEmailCheck, debouncePhoneCheck, debounceGstNumberCheck, debounceLicenseNumberCheck]);
 
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debounceEmail) {
-        if (!shopIdentifier.safeParse({ email: debounceEmail }).success) {
-          setIsEmailAvailable(false);
-          return;
-        }
-        const result = await isShopAvailable({ email: debounceEmail });
-        if (result.status === "success") {
-          setIsEmailAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("email", {
-              type: "manual",
-              message: "Email is already taken",
-            });
-          }
-
-        } else {
-          setIsEmailAvailable(false);
-          toast.error(result.message || "Failed to check email availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debounceEmail, form])
-
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debouncePhone) {
-        if (!shopIdentifier.safeParse({ phone: debouncePhone }).success) {
-          setIsPhoneAvailable(false);
-          return;
-        }
-        const result = await isShopAvailable({ phone: debouncePhone });
-        if (result.status === "success") {
-          setIsPhoneAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("phone", {
-              type: "manual",
-              message: "Phone number is already taken",
-            });
-          }
-
-        } else {
-          setIsPhoneAvailable(false)
-          toast.error(result.message || "Failed to check phone availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debouncePhone, form])
-
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debounceGstNumber) {
-        if (!bussinessIdentifier.safeParse({ gstNumber: debounceGstNumber }).success) {
-          setIsGstNumberAvailable(false);
-          return;
-        }
-        const result = await isShopBussinessAvailable({ gstNumber: debounceGstNumber });
-        if (result.status === "success") {
-          setIsGstNumberAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("gstNumber", {
-              type: "manual",
-              message: "GST number is already taken",
-            });
-          }
-
-        } else {
-          setIsGstNumberAvailable(false);
-          toast.error(result.message || "Failed to check GST number availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debounceGstNumber, form])
-
-
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debounceLicenseNumber) {
-        if (!bussinessIdentifier.safeParse({ licenseNumber: debounceLicenseNumber }).success) {
-          setIsLicenseNumberAvailable(false);
-          return;
-        }
-        const result = await isShopBussinessAvailable({ licenseNumber: debounceLicenseNumber });
-        if (result.status === "success") {
-          setIsLicenseNumberAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("licenseNumber", {
-              type: "manual",
-              message: "License number is already taken",
-            });
-          }
-
-        } else {
-          setIsLicenseNumberAvailable(false);
-          toast.error(result.message || "Failed to check license number availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debounceLicenseNumber, form])
 
   const onSubmit = async (data: CreateShopSchema) => {
-    const response = await createShop(data);
-    if (response.status === "success") {
+    try {
+      await createShopMutation.mutateAsync(data);
       toast.success("Shop created successfully");
-      resetForm();
-    } else {
-      toast.error(response.message);
+      form.reset();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Failed to create shop";
+      toast.error(message);
     }
   }
 
@@ -320,7 +199,7 @@ export default function AddShopPage() {
                                 </SelectTrigger>
                               </FormControl>
                               <SelectContent>
-                                {categories && categories.map(category => (
+                                {categoryData && categoryData.map(category => (
                                   <SelectItem key={category.id} value={category.id}>
                                     {category.name}
                                   </SelectItem>
@@ -377,7 +256,7 @@ export default function AddShopPage() {
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            {users && users.map(owner => (
+                            {userData && userData.map(owner => (
                               <SelectItem key={owner.id} value={owner.id}>
                                 {owner.name}
                               </SelectItem>
@@ -520,7 +399,7 @@ export default function AddShopPage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={form.formState.isSubmitting || !form.formState.isValid || !isEmailAvailable || !isPhoneAvailable || (gstNumber ? !isGstNumberAvailable : false) || (licenseNumber ? !isLicenseNumberAvailable : false)}
+                  disabled={form.formState.isSubmitting || !form.formState.isValid || !emailData?.available || !phoneData?.available || (gstNumber ? !gstData?.available : false) || (licenseNumber ? !licenseData?.available : false)}
                   className="min-w-32"
                 >
                   {form.formState.isSubmitting ? (

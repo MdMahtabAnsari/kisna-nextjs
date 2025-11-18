@@ -1,11 +1,11 @@
 import React from 'react';
 import { TableRow, TableCell } from '@/components/ui/table';
-import { BillingFilter } from '@/lib/schema/api-response/billing';
+import { BillingRouterOutputs } from '@/server/api/routers/admin/billing';
 
 
 
 interface ShopRowProps {
-    transaction: BillingFilter;
+    transaction: BillingRouterOutputs['filteredTransactions']['transactions'][number];
 }
 
 export const ShopRow: React.FC<ShopRowProps> = ({ transaction }) => {
@@ -22,14 +22,14 @@ export const ShopRow: React.FC<ShopRowProps> = ({ transaction }) => {
             <TableCell>
                 <div>
                     <p className="font-medium">{transaction.productName}</p>
-                    <p className="text-sm text-gray-500">₹{transaction.productPrice}</p>
+                    <p className="text-sm text-gray-500">₹{Number(transaction.productPrice).toFixed(2)}</p>
                 </div>
             </TableCell>
             <TableCell className="font-medium text-red-600">
-                ₹{transaction.total}
+                ₹{Number(transaction.total).toFixed(2)}
             </TableCell>
             <TableCell className="font-medium text-green-600">
-                {transaction.pointsUsed} pts
+                {Number(transaction.pointsUsed).toFixed(2)} pts
             </TableCell>
             <TableCell className="font-medium text-blue-600">
                 {transaction.quantity}

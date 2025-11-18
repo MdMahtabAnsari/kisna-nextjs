@@ -1,9 +1,8 @@
 "use client"
 import React from "react";
-import { ExchangeSchema } from "@/lib/schema/api-response/recharge";
 import { CardTypeEnum } from "@/lib/schema/card";
-import { getExhangeRate } from "@/lib/api/recharge";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
+import {api} from "@/trpc/react";
 
 type PointNotesProps = {
   rechargeAmount: string;
@@ -17,22 +16,15 @@ export const Summary: React.FC<PointNotesProps> = ({
   currentPoints
 }) => {
 
-  const [exchangeRate, setExchangeRate] = useState<ExchangeSchema | null>(null);
   const [points, setPoints] = useState<number | null>(0);
-  const fetchExchangeRate = useCallback(async () => {
-    const response = await getExhangeRate({ type: type });
-    if (response.status === "success") {
-      setExchangeRate(response.data);
-    }
-  }, [type])
+  const {data, isPending, } = api.common.recharge.getExchangeRate.useQuery(type);
+
   useEffect(() => {
-    fetchExchangeRate();
-  }, [fetchExchangeRate]);
-  useEffect(() => {
-    if (exchangeRate) {
-      setPoints(parseFloat(rechargeAmount) * (exchangeRate.points / exchangeRate.amount));
+    if (!isPending && data) {
+      setPoints(parseFloat(rechargeAmount) * (Number(data?.points) / Number(data?.amount)));
     }
-  }, [exchangeRate, rechargeAmount]);
+  }, [isPending, data, rechargeAmount]);
+
   return (
     <div className="space-y-4">
       <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
@@ -57,8 +49,8 @@ export const Summary: React.FC<PointNotesProps> = ({
           <div className="flex justify-between border-t border-blue-300 pt-1">
             <span>Exchange Rate:</span>
             <span className="font-medium">
-              {exchangeRate
-                ? `₹${exchangeRate.amount} = ${exchangeRate.points} pts`
+              {!isPending
+                ? `₹${data?.amount} = ${data?.points} pts`
                 : "Loading..."}
             </span>
           </div>

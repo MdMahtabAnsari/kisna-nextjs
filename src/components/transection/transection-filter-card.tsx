@@ -1,11 +1,9 @@
 'use client'
 import { RechargeStatusEnum } from '@/lib/schema/recharge'
 import { DayEnum } from '@/lib/schema/day'
-import { getAllShopsWithIdAndName } from '@/lib/api/shop'
 import { FilterCard } from '@/components/recharge/filter-card'
-import { useEffect, useState } from 'react'
-import { ShopByIdAndName } from '@/lib/schema/api-response/shop';
 import { Building } from 'lucide-react'; // Import icon for shop filter
+import {api} from '@/trpc/react';
 
 interface Props {
     status: RechargeStatusEnum | 'ALL';
@@ -29,25 +27,14 @@ export function TransectionFilterCard({
     onSearchTermChange
 }: Props) {
 
-    const [shops, setShops] = useState<ShopByIdAndName[] | null>(null);
+    const {data} = api.admin.shop.getShopsIdAndName.useQuery();
 
-    const fetchShops = async () => {
-        const shops = await getAllShopsWithIdAndName();
-        if (shops.status === 'success') {
-            setShops(shops.data.shops);
-        } else {
-            console.error('Failed to fetch shops:', shops.message);
-        }
-    };
-
-    useEffect(() => {
-        fetchShops();
-    }, []);
+   
 
     // Create shop options for custom filter
     const shopOptions = [
         { value: "ALL", label: "All Shops" },
-        ...(shops?.map(shop => ({
+        ...(data?.map(shop => ({
             value: shop.id,
             label: shop.name
         })) || [])

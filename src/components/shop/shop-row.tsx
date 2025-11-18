@@ -4,16 +4,16 @@ import { TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, User as UserIcon, Phone, Calendar, CheckCircle, XCircle, Loader2 } from "lucide-react";
-import { ShopFilterSchema } from "@/lib/schema/api-response/shop";
 import { ShopStatusEnum } from "@/lib/schema/shop";
+import { ShopRouterOutputs } from "@/server/api/routers/admin/shop";
 
 interface ShopRowProps {
-    shop: ShopFilterSchema;
+    shop: ShopRouterOutputs['filterShops']['shops'][number];
     onCloseShop: (shopId: string) => void;
     loadingAction?: string;
     actionType?: 'running' | 'close';
     onOpenShop: (shopId: string) => void;
-}
+};
 
 export const ShopRow = ({
     shop,

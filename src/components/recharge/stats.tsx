@@ -37,7 +37,7 @@ export const Stats = () => {
     }, []);
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+        <div className="grid gap-4 md:grid-cols-4">
             {
                 totalAmount ? (
                     <StatsCard

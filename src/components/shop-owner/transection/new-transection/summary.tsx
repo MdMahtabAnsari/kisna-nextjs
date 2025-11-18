@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Calculator, Save } from "lucide-react";
 import { useState, useEffect, useCallback} from 'react'
-import { Information } from "@/lib/schema/api-response/card";
+import { CardRouterOutputs } from "@/server/api/routers/shop-owner/card";
 
 export interface CartItem {
     name: string;
@@ -13,7 +13,7 @@ export interface CartItem {
 
 interface TransactionSummaryProps {
     cart: CartItem[];
-    customer: Information;
+    customer: CardRouterOutputs['getCardInformation']['card'];
     onProcessTransaction: () => void;
     isProcessing: boolean;
 }
@@ -54,14 +54,14 @@ export function TransactionSummary({
                 {customer && (
                     <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
                         <p className="text-sm text-blue-700">
-                            Remaining Points: {(customer.points - pointsToUse).toFixed(2)}
+                            Remaining Points: {(Number(customer.points) - pointsToUse).toFixed(2)}
                         </p>
                     </div>
                 )}
 
                 <Button
                     onClick={onProcessTransaction}
-                    disabled={isProcessing  || cart.length === 0 || customer.points < pointsToUse}
+                    disabled={isProcessing  || cart.length === 0 || Number(customer.points) < pointsToUse}
                     className="w-full"
                 >
                     {isProcessing ? (

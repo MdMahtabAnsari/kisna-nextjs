@@ -1,9 +1,10 @@
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ShopFilterSchema } from "@/lib/schema/api-response/shop";
+// import { ShopFilterSchema } from "@/lib/schema/api-response/shop";
 import { ShopRow } from "@/components/shop/shop-row";
+import { ShopRouterOutputs } from "@/server/api/routers/admin/shop";
 
 interface ShopTableContentProps {
-    shops: ShopFilterSchema[];
+    shops: ShopRouterOutputs['filterShops']['shops'];
     onCloseShop: (shopId: string) => void;
     loadingActions: Record<string, 'running' | 'close'>;
     onOpenShop: (shopId: string) => void;

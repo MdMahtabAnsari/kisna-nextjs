@@ -1,28 +1,19 @@
 "use client";
 import { CardInfo, CardInfoSkeleton } from '@/components/recharge/recharge-card/card-info';
-import { getCardInformation } from "@/lib/api/shop-owner/card";
-import { useEffect,useState,useCallback } from "react";
-import { Information } from "@/lib/schema/api-response/card";
-import {toast} from 'sonner'
+import { api } from "@/trpc/react";
 
 export const Info = ({ cardNo }: { cardNo: string }) => {
-    const [cardInfo, setCardInfo] = useState<Information | null>(null);
+    const { data, isPending, error } = api.shopOwner.card.getCardInformation.useQuery(cardNo);
 
-    const fetchCardInfo = useCallback(async () => {
-        setCardInfo(null);
-        const response = await getCardInformation(cardNo);
-        if (response.status === 'success') {
-            setCardInfo(response.data);
-        } else {
-            toast.error(response.message || 'Failed to fetch card information');
-        }
-    }, [cardNo]);
+    if (isPending) {
+        return <CardInfoSkeleton />;
+    }
 
-    useEffect(() => {
-        fetchCardInfo();
-    }, [fetchCardInfo]);
+    if (error || data.card.status !== 'ACTIVE') {
+        return null; // If the card is not active, return null
+    }
 
-    return(
-        cardInfo ? <CardInfo selectedCard={cardInfo} /> : <CardInfoSkeleton />
-    )
+    return (
+        <CardInfo selectedCard={data.card} />
+    );
 }

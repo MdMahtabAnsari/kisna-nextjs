@@ -2,11 +2,11 @@ import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { CreditCard, AlertCircle } from "lucide-react";
-import { Information } from "@/lib/schema/api-response/card";
+import { CardRouterOutputs } from "@/server/api/routers/admin/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 type CardInfoProps = {
-    selectedCard: Information;
+    selectedCard: CardRouterOutputs['getCardInformations'];
 };
 
 export const CardInfo: React.FC<CardInfoProps> = ({ selectedCard }) => (
@@ -49,7 +49,7 @@ export const CardInfo: React.FC<CardInfoProps> = ({ selectedCard }) => (
                     <div className="text-center">
                         <Label className="text-sm text-gray-600">Current Points</Label>
                         <p className="text-2xl font-bold text-blue-600">
-                            {selectedCard.points} pts
+                            {Number(selectedCard.points)} pts
                         </p>
                     </div>
                 </div>

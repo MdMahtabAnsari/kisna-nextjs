@@ -2,11 +2,11 @@ import React from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { CreditCard } from 'lucide-react';
 import { getStatusBadge } from '@/components/recharge/recharge-row';
-import { CardInformation } from '@/lib/schema/api-response/billing';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BillingRouterOutputs } from '@/server/api/routers/admin/billing';
 
 interface CardInfoProps {
-    cardInfo: CardInformation;
+    cardInfo: BillingRouterOutputs['getCardInformation'];
 }
 
 export const Information: React.FC<CardInfoProps> = ({ cardInfo }) => (

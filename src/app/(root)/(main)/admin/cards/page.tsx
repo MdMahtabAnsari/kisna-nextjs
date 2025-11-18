@@ -1,9 +1,5 @@
 'use client'
-
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
 import { CardComponent, CardSkeleton } from '@/components/card/card'
-import { getCardsCountWithStatusFilter } from '@/lib/api/card'
 import {
   CreditCard,
   CheckCircle,
@@ -11,55 +7,16 @@ import {
   Clock
 } from 'lucide-react'
 import { CardTable } from "@/components/card/card-table";
+import { api } from '@/trpc/react'
 
 export default function CardsManagement() {
-  const [totalsCardCount, setTotalsCardCount] = useState<number | null>(null)
-  const [activeCardCount, setActiveCardCount] = useState<number | null>(null)
-  const [pendingCardCount, setPendingCardCount] = useState<number | null>(null)
-  const [blockedCardCount, setBlockedCardCount] = useState<number | null>(null)
 
-  const fetchCardCounts = async () => {
-    const [totalCards, activeCards, pendingCards, blockedCards] = await Promise.all([
-      getCardsCountWithStatusFilter({}),
-      getCardsCountWithStatusFilter({ status: 'ACTIVE' }),
-      getCardsCountWithStatusFilter({ status: 'PENDING' }),
-      getCardsCountWithStatusFilter({ status: 'BLOCKED' })
-    ]);
-    if (totalCards.status === "success") {
-      setTotalsCardCount(totalCards.data.totalCards);
-    }
-    else {
-      toast.error(totalCards.message);
-    }
-    if (activeCards.status === "success") {
-      setActiveCardCount(activeCards.data.totalCards);
-    }
-    else {
-      toast.error(activeCards.message);
-    }
-    if (activeCards.status === "success") {
-      setActiveCardCount(activeCards.data.totalCards);
-    }
-    else {
-      toast.error(activeCards.message);
-    }
-    if (pendingCards.status === "success") {
-      setPendingCardCount(pendingCards.data.totalCards);
-    }
-    else {
-      toast.error(pendingCards.message);
-    }
-    if (blockedCards.status === "success") {
-      setBlockedCardCount(blockedCards.data.totalCards);
-    }
-    else {
-      toast.error(blockedCards.message);
-    }
-  }
+  const { data: totalCards, isPending: totalCardsPending } = api.admin.card.filterCardCountByStatus.useQuery({});
+  const { data: activeCards, isPending: activeCardsPending } = api.admin.card.filterCardCountByStatus.useQuery({ status: 'ACTIVE' });
+  const { data: pendingCards, isPending: pendingCardsPending } = api.admin.card.filterCardCountByStatus.useQuery({ status: 'PENDING' });
+  const { data: blockedCards, isPending: blockedCardsPending } = api.admin.card.filterCardCountByStatus.useQuery({ status: 'BLOCKED' });
 
-  useEffect(() => {
-    fetchCardCounts();
-  }, []);
+
 
   return (
     <div className="space-y-6">
@@ -68,51 +25,50 @@ export default function CardsManagement() {
       <div className="grid gap-4 md:grid-cols-4">
 
         {
-          totalsCardCount === null ? (
+          totalCardsPending ? (
             <CardSkeleton />
           ) : (
             <CardComponent
               title="Total Cards"
               icon={<CreditCard className="h-6 w-6 text-primary" />}
-              value={totalsCardCount}
+              value={totalCards?.totalCards || 0}
             />
           )
         }
         {
-          activeCardCount === null ? (
+          activeCardsPending ? (
             <CardSkeleton />
           ) : (
             <CardComponent
               title="Active Cards"
               icon={<CheckCircle className="h-6 w-6 text-green-600" />}
-              value={activeCardCount}
+              value={activeCards?.totalCards || 0}
             />
           )
         }
         {
-          pendingCardCount === null ? (
+          pendingCardsPending ? (
             <CardSkeleton />
           ) : (
             <CardComponent
               title="Pending Cards"
               icon={<Clock className="h-6 w-6 text-yellow-600" />}
-              value={pendingCardCount}
+              value={pendingCards?.totalCards || 0}
             />
           )
         }
         {
-          blockedCardCount === null ? (
+          blockedCardsPending ? (
             <CardSkeleton />
           ) : (
             <CardComponent
               title="Blocked Cards"
               icon={<Ban className="h-6 w-6 text-red-600" />}
-              value={blockedCardCount}
+              value={blockedCards?.totalCards || 0}
             />
           )
         }
       </div>
-
       {/* Filters and Table */}
       <CardTable />
     </div>

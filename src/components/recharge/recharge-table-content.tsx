@@ -1,13 +1,14 @@
 import { Table, TableHeader, TableRow, TableHead, TableBody } from "@/components/ui/table";
 import { RechargeRow } from "@/components/recharge/recharge-row";
-import { RechargeFilter } from "@/lib/schema/api-response/recharge";
+import { RechargeRouterOutputs } from "@/server/api/routers/admin/recharge";
 
 interface RechargeRowProps {
-    recharges: RechargeFilter[];
+    recharges: RechargeRouterOutputs['filterRecharges']['recharges'];
 }
 
 export const RechargeTableContent = ({ recharges }: RechargeRowProps) => {
     return (
+        <div className="rounded-md border">
         <Table>
             <TableHeader>
                 <TableRow>
@@ -27,6 +28,7 @@ export const RechargeTableContent = ({ recharges }: RechargeRowProps) => {
                 ))}
             </TableBody>
         </Table>
+        </div>
     );
 };
 

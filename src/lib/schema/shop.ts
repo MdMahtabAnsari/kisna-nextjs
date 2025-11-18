@@ -1,11 +1,12 @@
 import { z } from 'zod/v4';
 import { cardFilter } from "@/lib/schema/card";
 import { identifierObj } from './user';
+import { ShopStatus } from '../../../generated/prisma';
 
 export const shopFilter = cardFilter.omit({ status: true });
 export type ShopFilter = z.infer<typeof shopFilter>;
 
-export const shopStatusEnum = z.enum(['RUNNING', 'CLOSED'], { error: "Invalid shop status" });
+export const shopStatusEnum = z.enum(ShopStatus, { error: "Invalid shop status" });
 export type ShopStatusEnum = z.infer<typeof shopStatusEnum>;
 
 

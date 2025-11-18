@@ -11,7 +11,21 @@ import {
   DocumentType,
   EntityType,
   LogType,
-  OTPMethod
+  OTPMethod,
+  DeliveryAddress,
+  PickupAddress,
+  BankAccount,
+  Product,
+  ProductMedia,
+  NegotiationPrice,
+  NegotiationStatus,
+  Order,
+  OrderPaymentDetails,
+  OrderPaymentMedia,
+  OrderStatus,
+  StatusMedia,
+  MediaType,
+  OrderStatusName,
 } from '../generated/prisma';
 import bcrypt from 'bcryptjs';
 
@@ -204,7 +218,7 @@ async function main() {
     const openHour = faker.number.int({ min: 8, max: 10 });
     const closeHour = faker.number.int({ min: 18, max: 22 });
     const today = new Date();
-    
+
     await prisma.shopWorkingHour.create({
       data: {
         shopId: shop.id,
@@ -236,18 +250,17 @@ async function main() {
   for (let i = 0; i < approvedUsers.length; i++) {
     const user = approvedUsers[i];
     const shop = faker.helpers.arrayElement(shops);
-    
+
     // Generate card expiry date (3 years from now)
     const expiryDate = new Date();
     expiryDate.setFullYear(expiryDate.getFullYear() + 3);
-    
+
     const card = await prisma.card.create({
       data: {
         cardNumber: generateCardNumber(),
         cardHolder: user.name,
         expiryDate: expiryDate,
         cvv: generateCVV(),
-        url: faker.internet.url(),
         shopId: shop.id,
         points: faker.number.float({ min: 100, max: 2000, fractionDigits: 2 }),
         userId: user.id,
@@ -340,7 +353,7 @@ async function main() {
     // Create random documents for each user (1-3 documents)
     const numDocs = faker.number.int({ min: 1, max: 3 });
     const selectedDocTypes = faker.helpers.arrayElements(documentTypes, numDocs);
-    
+
     for (const docType of selectedDocTypes) {
       try {
         await prisma.document.create({
@@ -352,7 +365,7 @@ async function main() {
         });
       } catch (error) {
         // Skip if duplicate userId+type combination already exists
-        console.log(`Skipping duplicate document type ${docType} for user ${user.userId}`,error);
+        console.log(`Skipping duplicate document type ${docType} for user ${user.userId}`, error);
       }
     }
   }
@@ -413,11 +426,11 @@ async function main() {
         logType: logType,
         description: faker.helpers.maybe(() => faker.lorem.sentence(), { probability: 0.7 }),
         performedById: performedBy.id,
-        beforeChange: faker.helpers.maybe(() => ({ 
+        beforeChange: faker.helpers.maybe(() => ({
           status: faker.helpers.arrayElement(['PENDING', 'ACTIVE', 'BLOCKED']),
           points: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 })
         }), { probability: 0.5 }),
-        afterChange: faker.helpers.maybe(() => ({ 
+        afterChange: faker.helpers.maybe(() => ({
           status: faker.helpers.arrayElement(['ACTIVE', 'APPROVED', 'COMPLETED']),
           points: faker.number.float({ min: 0, max: 1000, fractionDigits: 2 })
         }), { probability: 0.5 })
@@ -425,7 +438,207 @@ async function main() {
     });
   }
 
-  console.log('📝 Created logs');
+  const pickupAddress: PickupAddress[] = []
+  for (const user of users) {
+    const address = await prisma.pickupAddress.create({
+      data: {
+        userId: user.id,
+        address: faker.location.streetAddress({ useFullAddress: true }),
+        city: faker.location.city(),
+        state: faker.location.state(),
+        zipCode: faker.location.zipCode(),
+        country: faker.location.country(),
+        phone: faker.phone.number({ style: "national" }),
+        alternatePhone: faker.phone.number({ style: "national" }),
+      }
+    });
+    pickupAddress.push(address);
+  }
+
+  const deliveryAddress: DeliveryAddress = await prisma.deliveryAddress.create({
+    data: {
+      userId: adminUser.id,
+      address: faker.location.streetAddress({ useFullAddress: true }),
+      city: faker.location.city(),
+      state: faker.location.state(),
+      zipCode: faker.location.zipCode(),
+      country: faker.location.country(),
+      phone: faker.phone.number({ style: "national" }),
+      alternatePhone: faker.phone.number({ style: "national" }),
+    }
+  });
+  console.log('🏠 Created pickup and delivery addresses');
+
+  const bankAccount: BankAccount[] = []
+  for (const user of users) {
+    const account = await prisma.bankAccount.create({
+      data: {
+        userId: user.id,
+        accountNumber: faker.finance.accountNumber(),
+        ifscCode: faker.finance.routingNumber(),
+        bankName: faker.company.name(),
+        accountHolder: user.name,
+      }
+    });
+    bankAccount.push(account);
+  }
+
+  console.log('🏦 Created bank accounts');
+
+
+  const products: Product[] = []
+  const productMedia: ProductMedia[] = []
+  const activeUser = users.filter(user => user.status === UserStatus.APPROVED && user.role === Role.USER);
+
+  for (const user of activeUser) {
+    const noOfProduct = faker.number.int({ min: 1, max: 5 });
+    for (let i = 0; i < noOfProduct; i++) {
+      // Find a pickup address for this user
+      const userPickupAddress = pickupAddress.find(addr => addr.userId === user.id);
+      if (!userPickupAddress) continue;
+      const prod = await prisma.product.create({
+        data: {
+          userId: user.id,
+          name: faker.commerce.productName(),
+          description: faker.commerce.productDescription(),
+          price: faker.number.float({ min: 100, max: 10000, fractionDigits: 2 }),
+          quantity: faker.number.int({ min: 1, max: 20 }),
+          pickupAddressId: userPickupAddress.id
+        }
+      });
+      const noOfMedia = faker.number.int({ min: 1, max: 3 });
+      for (let j = 0; j < noOfMedia; j++) {
+        const media = await prisma.productMedia.create({
+          data: {
+            productId: prod.id,
+            url: faker.image.url(),
+            type: faker.helpers.arrayElement(Object.values(MediaType))
+          }
+        });
+        productMedia.push(media);
+      }
+      products.push(prod);
+    }
+  }
+
+  console.log('📦 Created products and product media');
+
+  const commission = await prisma.productCommission.create({
+    data: {
+      type: 'PERCENTAGE',
+      value: 5
+    }
+  });
+
+  const negotiationPrice: NegotiationPrice[] = []
+  for (const prod of products) {
+    const noOfNegotiation = faker.number.int({ min: 0, max: 3 });
+    for (let k = 0; k < noOfNegotiation; k++) {
+      const negotiation = await prisma.negotiationPrice.create({
+        data: {
+          productId: prod.id,
+          proposedPrice: faker.number.float({ min: prod.price.toNumber() * 0.5, max: prod.price.toNumber() * 0.9, fractionDigits: 2 }),
+          status: faker.helpers.arrayElement(Object.values(NegotiationStatus)),
+          userId: adminUser.id,
+          quantity: faker.number.int({ min: 1, max: prod.quantity })
+        }
+      });
+      negotiationPrice.push(negotiation);
+    }
+  }
+
+  const orders: Order[] = []
+
+  const acceptedNegociations = negotiationPrice.filter(np => np.status === NegotiationStatus.ACCEPTED);
+
+  for (const product of products) {
+    const haveNegotiation = acceptedNegociations.find(np => np.productId === product.id);
+    const quantity = haveNegotiation ? haveNegotiation.quantity : faker.number.int({ min: 1, max: product.quantity });
+    const price = haveNegotiation ? haveNegotiation.proposedPrice : product.price;
+    // Find a delivery address for the admin user
+    const adminDeliveryAddress = deliveryAddress?.id ?? null;
+    const totalPrice = price.mul(quantity);
+    const commissionAmount = commission.type === 'PERCENTAGE' ? totalPrice.mul(commission.value).div(100) : commission.value;
+
+    const order = await prisma.order.create({
+      data: {
+        userId: adminUser.id,
+        productId: product.id,
+        quantity,
+        price: totalPrice,
+        commissionId: commission.id,
+        commissionAmount: commissionAmount,
+        addressId: adminDeliveryAddress,
+        totalPrice: totalPrice.sub(commissionAmount),
+      }
+    });
+    orders.push(order);
+  }
+
+  const orderStatus: OrderStatus[] = []
+  const statusMedia: StatusMedia[] = []
+  for (const order of orders) {
+    const noOfStatus = faker.number.int({ min: 1, max: 5 });
+    for (let l = 0; l < noOfStatus; l++) {
+      const status = await prisma.orderStatus.create({
+        data: {
+          orderId: order.id,
+          name: faker.helpers.arrayElement(Object.values(OrderStatusName)),
+          description: faker.helpers.maybe(() => faker.lorem.sentence(), { probability: 0.7 }),
+        }
+      });
+      const noOfStatusMedia = faker.number.int({ min: 0, max: 2 });
+      for (let m = 0; m < noOfStatusMedia; m++) {
+        const media = await prisma.statusMedia.create({
+          data: {
+            orderStatusId: status.id,
+            url: faker.image.url(),
+            type: faker.helpers.arrayElement(Object.values(MediaType))
+          }
+        });
+        statusMedia.push(media);
+      }
+      orderStatus.push(status);
+    }
+  }
+
+  console.log('🛍️ Created orders, order statuses, and status media');
+
+  const paymentDetails: OrderPaymentDetails[] = []
+  const paymentMedia: OrderPaymentMedia[] = []
+  for (const order of orders) {
+    const productDetails = products.find(p => p.id === order.productId);
+    if (!productDetails) continue;
+
+    // Find the bank account for the product owner (seller)
+    const sellerBankAccount = bankAccount.find(ba => ba.userId === productDetails.userId);
+    if (!sellerBankAccount) continue;
+
+    const paymentDetail = await prisma.orderPaymentDetails.create({
+      data: {
+        orderId: order.id,
+        amount: order.totalPrice,
+        bankAccountId: sellerBankAccount.id, // Use bank account ID instead of card ID
+        transactionId: `TXN${faker.string.numeric(12)}`,
+        status: faker.helpers.arrayElement(Object.values(PaymentStatus)),
+      }
+    });
+    paymentDetails.push(paymentDetail);
+
+    const paymentMediaCount = faker.number.int({ min: 1, max: 3 });
+    for (let i = 0; i < paymentMediaCount; i++) {
+      const paymentMedium = await prisma.orderPaymentMedia.create({
+        data: {
+          paymentDetailsId: paymentDetail.id,
+          url: faker.image.url(),
+          type: faker.helpers.arrayElement(Object.values(MediaType))
+        }
+      });
+      paymentMedia.push(paymentMedium);
+    }
+  }
+
+  console.log('💰 Created payment details and payment media');
   // Summary
   const counts = await Promise.all([
     prisma.user.count(),
@@ -443,7 +656,19 @@ async function main() {
     prisma.rechargeExchangeRate.count(),
     prisma.shopBussinessDetail.count(),
     prisma.shopWorkingDay.count(),
-    prisma.shopWorkingHour.count()
+    prisma.shopWorkingHour.count(),
+    prisma.pickupAddress.count(),
+    prisma.deliveryAddress.count(),
+    prisma.bankAccount.count(),
+    prisma.product.count(),
+    prisma.productMedia.count(),
+    prisma.negotiationPrice.count(),
+    prisma.order.count(),
+    prisma.orderStatus.count(),
+    prisma.statusMedia.count(),
+    prisma.orderPaymentDetails.count(),
+    prisma.orderPaymentMedia.count(),
+    prisma.productCommission.count()
   ]);
 
   console.log('\n📊 Seed Summary:');
@@ -463,6 +688,18 @@ async function main() {
   console.log(`🏢 Business Details: ${counts[13]}`);
   console.log(`📅 Shop Working Days: ${counts[14]}`);
   console.log(`⏰ Shop Working Hours: ${counts[15]}`);
+  console.log(`📍 Pickup Addresses: ${counts[16]}`);
+  console.log(`🚚 Delivery Addresses: ${counts[17]}`);
+  console.log(`🏦 Bank Accounts: ${counts[18]}`);
+  console.log(`📦 Products: ${counts[19]}`);
+  console.log(`🖼️  Product Media: ${counts[20]}`);
+  console.log(`💬 Negotiation Prices: ${counts[21]}`);
+  console.log(`📋 Orders: ${counts[22]}`);
+  console.log(`📊 Order Statuses: ${counts[23]}`);
+  console.log(`📸 Status Media: ${counts[24]}`);
+  console.log(`💳 Payment Details: ${counts[25]}`);
+  console.log(`🎯 Payment Media: ${counts[26]}`);
+  console.log(`🧾 ProductCommissions: ${counts[27]}`);
 
   console.log('\n✅ Database seeded successfully!');
   console.log('\n🔑 Default Login Credentials:');

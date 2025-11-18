@@ -5,124 +5,108 @@ import { CardSearch } from "@/components/card/pending/card-search";
 import { CardsTableContent } from "@/components/card/pending/card-table-content";
 import { PaginationComponent } from "@/components/page/pagination";
 import { useDebounceCallback } from "usehooks-ts";
-import { CardPendingSchemaWithPagination } from "@/lib/schema/api-response/card";
 import { Loader } from "@/components/loader";
 import { EmptyState } from "@/components/card/empty-state";
-import { getPendingCards, approveCard, rejectCard } from "@/lib/api/card";
 import { toast } from "sonner";
 import { usePendingCardStore } from "@/stores/pendind-card-modal";
 import { PendingCardModal } from "@/components/card/pending/card-modal";
+import { api } from "@/trpc/react";
+import { CardRouterOutputs } from "@/server/api/routers/admin/card";
 
 export function CardsTable() {
-  const [cards, setCards] = useState<CardPendingSchemaWithPagination | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
-  const [loading, setLoading] = useState(true)
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm)
   const debounceSearch = useDebounceCallback(setDebouncedSearchTerm, 300)
   const onOpen = usePendingCardStore((state) => state.onOpen)
   const [loadingActions, setLoadingActions] = useState<Record<string, 'approve' | 'reject'>>({})
+  const [page, setPage] = useState<number>(1);
+  const [limit,] = useState(10);
 
-  const [cardModalData, setCardModalData] = useState<CardPendingSchemaWithPagination['cards'][number] | null>(null)
 
-  const openDetails = useCallback((card: CardPendingSchemaWithPagination['cards'][number]) => {
+  const [cardModalData, setCardModalData] = useState<CardRouterOutputs['pendingCards']['cards'][number] | null>(null)
+
+  const openDetails = useCallback((card: CardRouterOutputs['pendingCards']['cards'][number]) => {
     setCardModalData(card)
     onOpen()
   }, [onOpen])
 
+  const { data, isPending, error, refetch } = api.admin.card.pendingCards.useQuery({
+    identifier: debouncedSearchTerm === '' ? undefined : debouncedSearchTerm,
+    page: page.toString(),
+    limit: limit.toString()
+  })
+
+  const approveCardMutation = api.admin.card.approveCard.useMutation();
+  const rejectCardMutation = api.admin.card.rejectCard.useMutation();
+
   useEffect(() => {
     debounceSearch(searchTerm)
+    setPage(1)
   }, [debounceSearch, searchTerm])
 
 
-  const fetchCards = useCallback(async (page: number = 1) => {
-    setLoading(true)
-    const response = await getPendingCards({
-      identifier: debouncedSearchTerm === '' ? undefined : debouncedSearchTerm,
-      page: page.toString(),
-      limit: '10'
-    })
-    if (response.status === 'success') {
-      setCards(response.data)
-    }
-    else {
-      toast.error(response.message || 'Failed to fetch cards')
-      if (response.statusCode === 404) {
-        setCards(prev => {
-          if (prev) {
-            return {
-              cards: [],
-              pagination: {
-                ...prev.pagination,
-                totalItems: 0
-              }
-            };
-          }
-          return null;
-        });
-      }
-    }
-    setLoading(false);
-
-  }, [debouncedSearchTerm])
 
   const onApprove = useCallback(async (cardId: string) => {
     setLoadingActions((prev) => ({ ...prev, [cardId]: 'approve' }));
-    const response = await approveCard({ id: cardId });
-    if (response.status === 'success') {
+    try {
+      await approveCardMutation.mutateAsync(cardId);
       toast.success('Card approved successfully');
-    } else {
-      toast.error(response.message || 'Failed to approve card');
+      refetch();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to approve card';
+      toast.error(message);
+    } finally {
+      setLoadingActions((prev) => {
+        const newState = { ...prev };
+        delete newState[cardId];
+        return newState;
+      });
     }
-    setLoadingActions((prev) => {
-      const newState = { ...prev };
-      delete newState[cardId];
-      return newState;
-    });
-    fetchCards(cards?.pagination.currentPage);
-  }, [fetchCards, cards?.pagination.currentPage])
+
+  }, [approveCardMutation, refetch])
 
   const onReject = useCallback(async (cardId: string) => {
     setLoadingActions((prev) => ({ ...prev, [cardId]: 'reject' }));
-    const response = await rejectCard({ id: cardId });
-    if (response.status === 'success') {
+    try {
+      await rejectCardMutation.mutateAsync(cardId);
       toast.success('Card rejected successfully');
-
-    } else {
-      toast.error(response.message || 'Failed to reject card');
+      refetch();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to reject card';
+      toast.error(message);
+    } finally {
+      setLoadingActions((prev) => {
+        const newState = { ...prev };
+        delete newState[cardId];
+        return newState;
+      });
     }
-    setLoadingActions((prev) => {
-      const newState = { ...prev };
-      delete newState[cardId];
-      return newState;
-    });
-    fetchCards(cards?.pagination.currentPage);
-  }, [fetchCards, cards?.pagination.currentPage])
+
+  }, [refetch, rejectCardMutation])
 
   const onPageChange = useCallback((page: number) => {
-    fetchCards(page)
-  }, [fetchCards])
+    setPage(page)
+  }, [])
 
-
-  useEffect(() => {
-    fetchCards()
-  }, [fetchCards])
 
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Pending Card Applications({cards?.pagination.totalItems || 0})</CardTitle>
+        <CardTitle>Pending Card Applications({data?.pagination.totalItems || 0})</CardTitle>
         <CardSearch searchTerm={searchTerm} onSearchChange={setSearchTerm} />
       </CardHeader>
       <CardContent>
-        {loading ? (
+        {isPending ? (
           <Loader />
-        ) : !cards || cards.cards.length === 0 ? (
+        ) : !data || data.cards.length === 0 ? (
           <EmptyState />
+        ) : error ? (
+          <div className="text-red-500">Error loading data</div>
         ) : (
           <>
             <CardsTableContent
-              cards={cards.cards}
+              cards={data.cards}
               openDetails={openDetails}
               handleApproveCard={onApprove}
               handleRejectCard={onReject}
@@ -130,7 +114,7 @@ export function CardsTable() {
             />
 
             <PaginationComponent
-              pageDetails={cards.pagination}
+              pageDetails={data.pagination}
               onPageChange={onPageChange}
             />
           </>

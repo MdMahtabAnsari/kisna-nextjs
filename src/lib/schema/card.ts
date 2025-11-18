@@ -1,8 +1,9 @@
 import { z } from 'zod/v4'
 import { page, limit } from "@/lib/schema/page"
+import { CardType,CardStatus } from '../../../generated/prisma';
 
 
-export const cardStatusEnum = z.enum(['PENDING', 'ACTIVE', 'BLOCKED', 'EXPIRED', 'REJECTED']);
+export const cardStatusEnum = z.enum(CardStatus);
 export type CardStatusEnum = z.infer<typeof cardStatusEnum>;
 
 export const cardFilter = z.object({
@@ -32,7 +33,7 @@ export const cardNoObj = z.object({
 
 export type CardNoObj = z.infer<typeof cardNoObj>;
 
-export const cardTypeEnum = z.enum(['STANDARD', 'PREMIUM', 'VIP']);
+export const cardTypeEnum = z.enum(CardType);
 
 
 export type CardTypeEnum = z.infer<typeof cardTypeEnum>;
@@ -48,10 +49,9 @@ export const createCardSchema = z.object({
     type: cardTypeEnum,
     userId: z.uuid(),
     shopId: z.uuid(),
-   points: z.string()
-    .regex(/^\d+(\.\d{1,2})?$/, "Points must be a positive number with up to 2 decimal places")
-    .min(0, "Points must be at least 1 character")
-    .optional(),
+    points: z.string().refine((val) => {
+        return !isNaN(parseFloat(val)) && parseFloat(val) >= 0
+    })
 });
 
 export type CreateCardSchema = z.infer<typeof createCardSchema>;

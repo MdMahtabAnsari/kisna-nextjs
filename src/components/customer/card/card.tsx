@@ -1,15 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CreditCard, Calendar, Wallet, Star, QrCode } from "lucide-react";
-import { CldImage } from 'next-cloudinary';
 import { cn } from "@/lib/utils";
 import { getCardTypeBadge } from "@/components/card/card-row";
-import { Information } from "@/lib/schema/api-response/card";
 import { CardTypeEnum } from "@/lib/schema/card";
 import { CardStatusEnum } from "@/lib/schema/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { CardRouterOutputs } from "@/server/api/routers/user/card";
+import { QRCode } from '@/components/ui/shadcn-io/qr-code';
+
 
 interface Prop {
-    card: Information
+    card: CardRouterOutputs['getCardInformation']['card'];
 }
 
 export function RewardCard({
@@ -164,17 +165,8 @@ export function RewardCard({
                                     QR Code
                                 </div>
                                 <div className="relative bg-white p-2 rounded-lg shadow-lg">
-                                    <CldImage
-                                        src={card.url ? card.url : ``} // Use full URL if provided, else use public ID
-                                        alt={`QR Code for card ${card.cardNumber}`}
-                                        width={80}
-                                        height={80}
-                                        className="rounded"
-                                        crop="fill"
-                                        gravity="center"
-                                        quality="auto"
-                                        format="auto"
-                                        loading="lazy"
+                                    <QRCode
+                                        data={card.cardNumber}
                                     />
                                     {/* QR Code icon overlay for loading state */}
                                     <div className="absolute inset-0 flex items-center justify-center bg-gray-100 rounded opacity-0 hover:opacity-20 transition-opacity">
@@ -333,22 +325,14 @@ export function RewardCardWithLargeQR({
                                     Points
                                 </div>
                                 <div className="text-3xl font-bold">
-                                    {card.points}
+                                    {Number(card.points).toFixed(2)}
                                 </div>
                             </div>
 
                             {/* Large QR Code */}
                             <div className="bg-white p-3 rounded-xl shadow-xl">
-                                <CldImage
-                                    src={card.url ? card.url : ``} // Use full URL if provided, else use public ID
-                                    alt={`QR Code for card ${card.cardNumber}`}
-                                    width={120}
-                                    height={120}
-                                    className="rounded-lg"
-                                    crop="fill"
-                                    gravity="center"
-                                    quality="auto"
-                                    format="auto"
+                                <QRCode
+                                    data={card.cardNumber}
                                 />
                             </div>
                         </div>

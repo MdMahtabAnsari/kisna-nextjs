@@ -1,43 +1,21 @@
 "use client";
 import { StatsCard, StatsCardSkeleton } from "@/components/recharge/stats-card";
-import { getAverageTransactionAmount, getSalesAmount,getTotalTransectionsCount } from "@/lib/api/shop-owner/transection";
-import { useEffect, useState } from "react";
 import {  ShoppingCart, DollarSign, Calendar } from "lucide-react";
+import {api} from "@/trpc/react";
 
 export function Stats() {
-    const [avgAmount, setAvgAmount] = useState<string | null>(null);
-    const [transectionCount, setTransectionCount] = useState<number | null>(null);
-    const [salesAmount, setSalesAmount] = useState<string | null>(null);
+    const {data:avgAmountData,isPending:avgAmountLoading,error:avgAmountError} = api.shopOwner.transaction.getAverageTransactionAmount.useQuery();
+    const {data:transactionCountData,isPending:transactionCountLoading,error:transactionCountError} = api.shopOwner.transaction.getTotalTransactionAmount.useQuery();
+    const {data:salesAmountData,isPending:salesAmountLoading,error:salesAmountError} = api.shopOwner.transaction.getSales.useQuery();
 
-    const fetchStats = async () => {
-        const [totalAmount, totalTransections, totalActiveShops] = await Promise.all([
-            getAverageTransactionAmount(),
-            getTotalTransectionsCount(),
-            getSalesAmount()
-        ]);
-
-        if (totalAmount.status === "success") {
-            setAvgAmount(totalAmount.data.totalAmount);
-        }
-        if (totalTransections.status === "success") {
-            setTransectionCount(totalTransections.data.totalTransections);
-        }
-        if (totalActiveShops.status === "success") {
-            setSalesAmount(totalActiveShops.data.totalAmount);
-        }
-    }
-
-    useEffect(() => {
-        fetchStats();
-    }, []);
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
             {
-                transectionCount ? (
+                !transactionCountLoading && !transactionCountError ? (
                     <StatsCard
                         title="Total Transaction"
-                        value={transectionCount}
+                        value={transactionCountData.totalAmount}
                         icon={ShoppingCart}
                         iconColor="text-blue-600"
                         formatValue={true}
@@ -46,10 +24,10 @@ export function Stats() {
             }
 
             {
-                salesAmount !== null ? (
+                !salesAmountLoading && !salesAmountError ? (
                     <StatsCard
                         title="Total Sales"
-                        value={salesAmount}
+                        value={salesAmountData.totalAmount}
                         icon={DollarSign}
                         iconColor="text-green-600"
                     />
@@ -57,10 +35,10 @@ export function Stats() {
             }
 
             {
-                avgAmount !== null ? (
+                !avgAmountLoading && !avgAmountError ? (
                     <StatsCard
                         title="Average Transaction"
-                        value={avgAmount}
+                        value={avgAmountData.totalAmount.toFixed(2)}
                         icon={Calendar}
                         iconColor="text-orange-600"
                     />

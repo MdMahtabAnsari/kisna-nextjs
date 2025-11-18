@@ -1,7 +1,7 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db/prisma";
-import { Role } from "@/lib/schema/auth";
+import { Role,UserStatus } from "../../../../../generated/prisma";
 import bcrypt from 'bcryptjs'
 import EmailProvider from "next-auth/providers/email";
 import { sendEmail } from "@/lib/mail";
@@ -111,6 +111,7 @@ export const authOptions: NextAuthOptions = {
                 token.userId = user.userId;
                 token.photo = user.photo;
                 token.role = user.role;
+                token.status = user.status;
             }
             return token;
         },
@@ -123,6 +124,7 @@ export const authOptions: NextAuthOptions = {
                 session.user.userId = token.userId as string;
                 session.user.photo = token.photo as string;
                 session.user.role = token.role as Role;
+                session.user.status = token.status as UserStatus;
             }
             return session;
         }

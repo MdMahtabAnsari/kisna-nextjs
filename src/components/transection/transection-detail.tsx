@@ -1,12 +1,11 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import { TransectionFilter } from "@/lib/schema/api-response/transection";
 import { getStatusBadge } from "@/components/recharge/recharge-row";
-
+import { TransactionRouterOutput } from "@/server/api/routers/admin/transaction";
 
 
 interface TransactionDetailProps {
-    transection: TransectionFilter;
+    transection: TransactionRouterOutput['filteredTransactions']['transactions'][number];
     onRefund?: (transactionId: string) => void;
     onClose?: () => void;
     showRefundButton?: boolean;
@@ -80,11 +79,11 @@ export function TransectionDetail({
                     </div>
                     <div>
                         <label className="text-sm text-gray-600">Product Price</label>
-                        <p className="font-medium">₹{transection.productPrice}</p>
+                        <p className="font-medium">₹{Number(transection.productPrice).toFixed(2)}</p>
                     </div>
                     <div>
                         <label className="text-sm text-gray-600">Point Used</label>
-                        <p className="font-medium text-red-600">{transection.pointsUsed} pts</p>
+                        <p className="font-medium text-red-600">{Number(transection.pointsUsed).toFixed(2)} pts</p>
                     </div>
                     <div>
                         <label className="text-sm text-gray-600">Quantity</label>

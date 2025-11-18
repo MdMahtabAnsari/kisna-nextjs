@@ -1,38 +1,17 @@
 "use client";
 import { RechargeDetails, RechargeDetailsSkeleton } from "@/components/customer/recharge/create-recharge/recharge-detail";
-import { useState, useEffect } from "react";
-import { getCardInformation } from "@/lib/api//user/card";
-import { Information } from "@/lib/schema/api-response/card";
-import { toast } from "sonner";
 import { CreditCard } from "lucide-react";
 import { RewardCardWithLargeQR, RewardCardSkeleton } from '@/components/customer/card/card';
+import {api} from '@/trpc/react'
 
 
 export const Recharge = () => {
-    const [info, SetInfo] = useState<Information | null>(null);
-    const [notFound, setNotFound] = useState(false);
 
-    const fetchCardInformation = async () => {
-        const data = await getCardInformation();
-        if (data.status === "success") {
-            SetInfo(data.data);
-        }
-        else if (data.statusCode === 404) {
-            setNotFound(true);
-            SetInfo(null);
-            toast.error(data.message);
-        }
-        else {
-            toast.error(data.message);
-            SetInfo(null);
-        }
-    };
 
-    useEffect(() => {
-        fetchCardInformation();
-    }, []);
+    const { data, isPending, error } = api.user.card.getCardInformation.useQuery();
 
-    if (notFound) {
+
+    if (error) {
         return (
             <div className="flex items-center justify-center h-64">
                 <div className="text-center">
@@ -47,8 +26,8 @@ export const Recharge = () => {
 
     return (
         <>
-            {info !== null ? <RewardCardWithLargeQR card={info} /> : <RewardCardSkeleton />}
-            {info !== null ? <RechargeDetails details={info} /> : <RechargeDetailsSkeleton />}
+            {!isPending  ? <RewardCardWithLargeQR card={data.card} /> : <RewardCardSkeleton />}
+            {!isPending  ? <RechargeDetails details={data.card} /> : <RechargeDetailsSkeleton />}
         </>
     );
 };

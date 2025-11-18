@@ -3,7 +3,6 @@ import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { useState, useEffect } from 'react';
 import {
   Users,
   CreditCard,
@@ -15,105 +14,26 @@ import {
   Download,
   BarChart3
 } from 'lucide-react'
-import { getUsersCountWithPercentageChange } from '@/lib/api/user';
-import { UsersCountWithPercentageChangeSchema } from '@/lib/schema/api-response/user';
-import { toast } from 'sonner';
 import { Loader } from "@/components/loader";
-import { ActiveCardsCountWithPercentageChangeSchema } from '@/lib/schema/api-response/card';
-import { getActiveCardsCountWithPercentageChange } from '@/lib/api/card';
-import { getShopsCountWithThisMonth } from '@/lib/api/shop';
-import { ShopCountWithThisMonthSchema } from '@/lib/schema/api-response/shop';
-import { getTransactionPercentageChange,getTodayTransactionCount,getTodayRevenue } from '@/lib/api/transection';
-import { TransectionPercentageChangeSchema,TransectionCountTodaySchema,RevenueTodaySchema  } from '@/lib/schema/api-response/transection';
-import { getRegistrationsToday } from '@/lib/api/registration';
-import { TodayRegistrationsSchema } from '@/lib/schema/api-response/registration';
-import { getTodayRechargeCount } from '@/lib/api/recharge';
-import { TodayRechargeSchema } from '@/lib/schema/api-response/recharge';
+import { api } from '@/trpc/react';
 
 
 export default function AdminDashboard() {
-  const [userStats, setUserStats] = useState<UsersCountWithPercentageChangeSchema | null>(null);
-  const [activeCardStats, setActiveCardStats] = useState<ActiveCardsCountWithPercentageChangeSchema | null>(null);
-  const [shopStats, setShopStats] = useState<ShopCountWithThisMonthSchema | null>(null);
-  const [transactionStats, setTransactionStats] = useState<TransectionPercentageChangeSchema | null>(null);
-  const [todayRegistrations, setTodayRegistrations] = useState<TodayRegistrationsSchema | null>(null);
-  const [todayTransactionCount, setTodayTransactionCount] = useState<TransectionCountTodaySchema | null>(null);
-  const [todayRevenue, setTodayRevenue] = useState<RevenueTodaySchema | null>(null);
-  const [todayRechargeCount, setTodayRechargeCount] = useState<TodayRechargeSchema | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
   const router = useRouter();
 
-  const fetchData = async () => {
-    setLoading(true);
-    const userStatusResponse = await getUsersCountWithPercentageChange();
-    if (userStatusResponse.status === 'success') {
-      setUserStats(userStatusResponse.data as UsersCountWithPercentageChangeSchema);
-    }
-    else {
-      toast.error(userStatusResponse.message || 'Failed to fetch user statistics');
-    }
-
-    const activeCardStatusResponse = await getActiveCardsCountWithPercentageChange();
-    if (activeCardStatusResponse.status === 'success') {
-      setActiveCardStats(activeCardStatusResponse.data as ActiveCardsCountWithPercentageChangeSchema);
-    }
-    else {
-      toast.error(activeCardStatusResponse.message || 'Failed to fetch active card statistics');
-    }
-    const shopStatusResponse = await getShopsCountWithThisMonth();
-    if (shopStatusResponse.status === 'success') {
-      setShopStats(shopStatusResponse.data as ShopCountWithThisMonthSchema);
-    }
-    else {
-      toast.error(shopStatusResponse.message || 'Failed to fetch shop statistics');
-    }
-    const transactionStatusResponse = await getTransactionPercentageChange();
-    if (transactionStatusResponse.status === 'success') {
-      setTransactionStats(transactionStatusResponse.data as TransectionPercentageChangeSchema);
-    }
-    else {
-      toast.error(transactionStatusResponse.message || 'Failed to fetch transaction statistics');
-    }
-    const todayRegistrationsResponse = await getRegistrationsToday();
-    if (todayRegistrationsResponse.status === 'success') {
-      setTodayRegistrations(todayRegistrationsResponse.data as TodayRegistrationsSchema);
-    }
-    else {
-      toast.error(todayRegistrationsResponse.message || 'Failed to fetch today\'s registrations');
-    }
-
-    const todayTransactionCountResponse = await getTodayTransactionCount();
-    if (todayTransactionCountResponse.status === 'success') {
-      setTodayTransactionCount(todayTransactionCountResponse.data as TransectionCountTodaySchema);
-    }
-    else {
-      toast.error(todayTransactionCountResponse.message || 'Failed to fetch today\'s transaction count');
-    }
-
-    const todayRevenueResponse = await getTodayRevenue();
-    if (todayRevenueResponse.status === 'success') {
-      setTodayRevenue(todayRevenueResponse.data as RevenueTodaySchema);
-    }
-    else {
-      toast.error(todayRevenueResponse.message || 'Failed to fetch today\'s revenue');
-    }
-
-    const todayRechargeCountResponse = await getTodayRechargeCount();
-    if (todayRechargeCountResponse.status === 'success') {
-      setTodayRechargeCount(todayRechargeCountResponse.data as TodayRechargeSchema);
-    }
-    else {
-      toast.error(todayRechargeCountResponse.message || 'Failed to fetch today\'s recharge count');
-    }
-
-    setLoading(false);
-  };
-  useEffect(() => {
-    fetchData();
-  }, []);
+  const { data: userStatsData, isLoading: userStatsLoading } = api.admin.user.getUserStaticsForMonth.useQuery();
+  const { data: activeCardStatsData, isLoading: activeCardStatsLoading } = api.admin.card.getActiveCardStatistics.useQuery();
+  const { data: shopStatsData, isLoading: shopStatsLoading } = api.admin.shop.getThisMonthShopCount.useQuery();
+  const { data: transactionStatsData, isLoading: transactionStatsLoading } = api.admin.transaction.getRevenueAmountStatistics.useQuery();
+  const { data: todayRegistrationsData, isLoading: todayRegistrationsLoading } = api.admin.registration.getTodayRegistrations.useQuery();
+  const { data: todayTransactionCountData, isLoading: todayTransactionCountLoading } = api.admin.transaction.getTodayTransactionCount.useQuery();
+  const { data: todayRevenueData, isLoading: todayRevenueLoading } = api.admin.transaction.getTodayRevenueAmount.useQuery();
+  const { data: todayRechargeCountData, isLoading: todayRechargeCountLoading } = api.admin.recharge.getTodayRechargeCount.useQuery();
 
 
-  if (loading || !userStats || !activeCardStats || !shopStats || !transactionStats || !todayRegistrations || !todayTransactionCount || !todayRevenue || !todayRechargeCount) {
+
+
+  if (userStatsLoading || activeCardStatsLoading || shopStatsLoading || transactionStatsLoading || todayRegistrationsLoading || todayTransactionCountLoading || todayRevenueLoading || todayRechargeCountLoading || !userStatsData || !activeCardStatsData || !shopStatsData || !transactionStatsData || !todayRegistrationsData || !todayTransactionCountData || !todayRevenueData || !todayRechargeCountData) {
     return <Loader />;
   }
 
@@ -147,9 +67,9 @@ export default function AdminDashboard() {
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{userStats.totalUsers}</div>
+            <div className="text-2xl font-bold">{userStatsData.totalUsers}</div>
             <p className="text-xs text-muted-foreground">
-              {userStats.percentageChange}% from last month
+              {userStatsData.percentageChange}% from last month
             </p>
           </CardContent>
         </Card>
@@ -160,9 +80,9 @@ export default function AdminDashboard() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{activeCardStats.totalCards}</div>
+            <div className="text-2xl font-bold">{activeCardStatsData.totalCards}</div>
             <p className="text-xs text-muted-foreground">
-              {activeCardStats.percentageChange}% from last month
+              {activeCardStatsData.percentageChange}% from last month
             </p>
           </CardContent>
         </Card>
@@ -173,9 +93,9 @@ export default function AdminDashboard() {
             <Store className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{shopStats.totalShops}</div>
+            <div className="text-2xl font-bold">{shopStatsData.totalShops}</div>
             <p className="text-xs text-muted-foreground">
-              {shopStats.thisMonthShops} new this month
+              {shopStatsData.thisMonthShops} new this month
             </p>
           </CardContent>
         </Card>
@@ -186,9 +106,9 @@ export default function AdminDashboard() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">₹{transactionStats.totalRevenue}</div>
+            <div className="text-2xl font-bold">₹{transactionStatsData.totalRevenue}</div>
             <p className="text-xs text-muted-foreground">
-              {transactionStats.percentageChange}% from last month
+              {transactionStatsData.todayPercentageChange}% from last month
             </p>
           </CardContent>
         </Card>
@@ -345,19 +265,19 @@ export default function AdminDashboard() {
         <CardContent>
           <div className="grid gap-4 md:grid-cols-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-600">{todayRegistrations.totalRegistrations}</div>
+              <div className="text-2xl font-bold text-blue-600">{todayRegistrationsData.totalRegistrations}</div>
               <p className="text-sm text-muted-foreground">New Registrations</p>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-green-600">{todayTransactionCount.totalTransections}</div>
+              <div className="text-2xl font-bold text-green-600">{todayTransactionCountData.totalTransactions}</div>
               <p className="text-sm text-muted-foreground">Transactions</p>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-purple-600">₹{todayRevenue.totalRevenue}</div>
+              <div className="text-2xl font-bold text-purple-600">₹{todayRevenueData.totalRevenue}</div>
               <p className="text-sm text-muted-foreground">Revenue Generated</p>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-orange-600">{todayRechargeCount.totalRecharges}</div>
+              <div className="text-2xl font-bold text-orange-600">{todayRechargeCountData.totalRecharges}</div>
               <p className="text-sm text-muted-foreground">Cards Recharged</p>
             </div>
           </div>

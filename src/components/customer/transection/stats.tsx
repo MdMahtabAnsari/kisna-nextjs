@@ -1,58 +1,33 @@
 "use client";
 import { StatsCardSkeleton, StatsCard } from "@/components/customer/card/stats-card";
-import { getAverageTransactionAmount, getTotalTransectionCount, getTotalSpentAmountPercentageChange } from "@/lib/api/user/transection";
-import { getTotalRechargeAmount, } from "@/lib/api/user/recharge";
-import { useEffect, useState } from "react";
 import { CreditCard, MoveUpRight, MoveDownLeft, TrendingUp } from "lucide-react";
-
+import { api } from '@/trpc/react';
 export function Stats() {
-    const [avgAmount, setAvgAmount] = useState<number | null>(null);
-    const [transectionCount, setTransectionCount] = useState<number | null>(null);
-    const [rechargeAmount, setRechargeAmount] = useState<string | null>(null);
-    const [totalSpent, setTotalSpent] = useState<number | null>(null);
 
-    const fetchStats = async () => {
-        const [avg, count, recharge, totalSpent] = await Promise.all([
-            getAverageTransactionAmount(),
-            getTotalTransectionCount(),
-            getTotalRechargeAmount(),
-            getTotalSpentAmountPercentageChange()
-        ]);
-        if (avg.status === "success") {
-            setAvgAmount(avg.data.totalAmount);
-        }
-        if (count.status === "success") {
-            setTransectionCount(count.data.totalTransections);
-        }
-        if (recharge.status === "success") {
-            setRechargeAmount(recharge.data.totalAmount);
-        }
-        if (totalSpent.status === "success") {
-            setTotalSpent(totalSpent.data.totalRevenue);
-        }
-    }
+    const {data:avgAmountData,isPending:avgAmountLoading,error:avgAmountError} = api.user.transaction.averageTransactionAmount.useQuery();
+    const {data:transectionCountData,isPending:transectionCountLoading,error:transectionCountError} = api.user.transaction.getTotalTransactionCount.useQuery();
+    const {data:rechargeAmountData,isPending:rechargeAmountLoading,error:rechargeAmountError} = api.user.recharge.getTotalRechargeAmount.useQuery();
+    const {data:totalSpentData,isPending:totalSpentLoading,error:totalSpentError} = api.user.transaction.spentStatistics.useQuery();
 
-    useEffect(() => {
-        fetchStats();
-    }, []);
+
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
             {
-                transectionCount ? (
+                !transectionCountLoading && !transectionCountError ? (
                     <StatsCard
                         title="Total Transaction"
-                        value={transectionCount}
+                        value={transectionCountData.count}
                         icon={<CreditCard />}
                     />
                 ) : <StatsCardSkeleton />
             }
 
             {
-                totalSpent !== null ? (
+                !totalSpentLoading && !totalSpentError ? (
                     <StatsCard
                         title="Total Spent"
-                        value={totalSpent}
+                        value={totalSpentData.totalSpent}
                         icon={<MoveUpRight />}
                         prefix="₹"
                     />
@@ -60,20 +35,20 @@ export function Stats() {
             }
 
             {
-                rechargeAmount !== null ? (
+                !rechargeAmountLoading && !rechargeAmountError ? (
                     <StatsCard
                         title="Total Recharged"
-                        value={rechargeAmount}
+                        value={rechargeAmountData.totalAmount}
                         icon={<MoveDownLeft />}
                         prefix="₹"
                     />
                 ) : <StatsCardSkeleton />
             }
             {
-                avgAmount !== null ? (
+                !avgAmountLoading && !avgAmountError ? (
                     <StatsCard
                         title="Average Transaction"
-                        value={avgAmount.toFixed(2)}
+                        value={avgAmountData.totalAmount.toFixed(2)}
                         icon={<TrendingUp />}
                         prefix="₹"
                     />

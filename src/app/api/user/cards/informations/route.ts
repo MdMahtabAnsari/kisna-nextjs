@@ -38,7 +38,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 status: true,
                 expiryDate: true,
                 userId:true,
-                url: true,
                 shop:{
                     select:{
                         ownerId: true
@@ -63,16 +62,6 @@ export async function GET(request: NextRequest): Promise<NextResponse<ApiRespons
                 statusCode: 404,
                 data: null
             }, { status: 404 });
-        }
-
-        if (card.userId !== token.id) {
-            return NextResponse.json({
-                message: "Forbidden",
-                status: "error",
-                isOperational: true,
-                statusCode: 403,
-                data: null
-            }, { status: 403 });
         }
 
         return NextResponse.json({

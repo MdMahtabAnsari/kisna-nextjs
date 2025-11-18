@@ -140,12 +140,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
             }, { status: 403 });
         }
         const cvv = customAlphabet("1234567890", 3)();
-        const qrCode = await toDataURL(JSON.stringify({ cardNumber: cardNo }));
-        const uploadResult = await cloudinary.uploader.upload(qrCode, {
-            folder: 'kisna-card/qr-codes',
-            public_id: `qr-code-${userId}-${cardNo}`,
-            resource_type: 'image'
-        });
         const newCard = await prisma.card.create({
             data: {
                 shopId: isShopExists.id,
@@ -156,7 +150,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
                 cardHolder: user.name,
                 expiryDate: new Date(Date.now() + 3 * 365 * 24 * 60 * 60 * 1000), // Expires in 3 years
                 cvv,
-                url: uploadResult.secure_url,
                 createdById: token.id as string,
             }
         });

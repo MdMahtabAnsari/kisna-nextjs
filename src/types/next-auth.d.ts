@@ -1,6 +1,6 @@
 import 'next-auth';
 import { DefaultSession } from 'next-auth';
-import { UserStatus,Role } from '@/lib/schema/auth';
+import { UserStatus,Role } from '../../generated/prisma';
 
 
 declare module 'next-auth' {

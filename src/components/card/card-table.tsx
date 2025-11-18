@@ -1,4 +1,3 @@
-
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
@@ -7,24 +6,30 @@ import { CardFilters } from '@/components/card/card-filter'
 import { CardsTableContent } from '@/components/card/card-table-content'
 import { EmptyState } from './empty-state'
 import { PaginationComponent } from '@/components/page/pagination'
-import { getCardsWithFilters } from '@/lib/api/card'
-import { CardSchemaWithPagination } from '@/lib/schema/api-response/card'
 import { CardStatusEnum } from '@/lib/schema/card'
 import { useDebounceCallback } from 'usehooks-ts'
-import { toast } from "sonner";
 import { Loader } from '@/components/loader'
+import { api } from '@/trpc/react'
 
 
 export function CardTable() {
-    const [cards, setCards] = useState<CardSchemaWithPagination | null>(null)
     const [searchTerm, setSearchTerm] = useState('')
     const [statusFilter, setStatusFilter] = useState<CardStatusEnum | 'ALL'>('ALL')
-    const [loading, setLoading] = useState(true)
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm)
     const debounceSearch = useDebounceCallback(setDebouncedSearchTerm, 300)
+    const [page, setPage] = useState<number>(1);
+    const [limit,] = useState(10);
+
+    const { data, isPending} = api.admin.card.filterCards.useQuery({
+        page: page.toString(),
+        identifier: debouncedSearchTerm == '' ? undefined : debouncedSearchTerm,
+        status: statusFilter === 'ALL' ? undefined : statusFilter,
+        limit: limit.toString()
+    })
 
     useEffect(() => {
         debounceSearch(searchTerm)
+        setPage(1)
     }, [debounceSearch, searchTerm])
 
     const handleSearchChange = useCallback((value: string) => {
@@ -33,59 +38,25 @@ export function CardTable() {
 
     const handleStatusChange = useCallback((value: CardStatusEnum | 'ALL') => {
         setStatusFilter(value)
+        setPage(1)
     }, [])
 
     const handleApproveCard = async (cardId: string, shouldBlock: boolean) => {
         console.log(cardId, shouldBlock)
     }
 
-    const fetchCards = useCallback(async (page: number = 1) => {
-        setLoading(true)
-        const response = await getCardsWithFilters({
-            identifier: debouncedSearchTerm == '' ? undefined : debouncedSearchTerm,
-            status: statusFilter === 'ALL' ? undefined : statusFilter,
-            page: page.toString(),
-            limit: cards?.pagination?.limit ? cards.pagination.limit.toString() : '10'
-        })
-        if (response.status === 'success') {
-            setCards(response.data)
-        }
-        else {
-            toast.error(response.message || 'Failed to fetch cards')
-            if (response.statusCode === 404) {
-                setCards(prev => {
-                    if (prev) {
-                        return {
-                            cards: [],
-                            pagination: {
-                                ...prev.pagination,
-                                totalItems: 0
-                            }
-                        };
-                    }
-                    return null;
-                });
-            }
-        }
-
-        setLoading(false)
-    }, [cards?.pagination.limit, debouncedSearchTerm, statusFilter])
 
     const onPageChange = useCallback((page: number) => {
-        fetchCards(page)
-    }, [fetchCards])
+        setPage(page)
+    }, [])
 
-
-    useEffect(() => {
-        fetchCards()
-    }, [fetchCards])
 
 
 
     return (
         <Card>
             <CardHeader>
-                <CardTitle>All Cards ({cards?.pagination?.totalItems || 0})</CardTitle>
+                <CardTitle>All Cards ({data?.pagination?.totalItems || 0})</CardTitle>
                 <CardDescription>
                     List of all cards with their details and current status
                 </CardDescription>
@@ -98,19 +69,19 @@ export function CardTable() {
                     onStatusChange={handleStatusChange}
                 />
 
-                {loading ? (
+                {isPending ? (
                     <Loader />
-                ) : !cards || cards.cards.length === 0 ? (
+                ) : !data || data.cards.length === 0 ? (
                     <EmptyState />
                 ) : (
                     <>
                         <CardsTableContent
-                            cards={cards.cards}
+                            cards={data.cards}
                             onApproveCard={handleApproveCard}
                         />
 
                         <PaginationComponent
-                            pageDetails={cards.pagination}
+                            pageDetails={data.pagination}
                             onPageChange={onPageChange}
                         />
                     </>

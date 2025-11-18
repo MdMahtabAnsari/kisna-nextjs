@@ -82,11 +82,11 @@ export async function POST(request: NextRequest): Promise<NextResponse<ApiRespon
                 logType: "CREATE",
                 performedById: token.id as string,
                 afterChange: JSON.stringify(newUser),
-                description:`user ${newUser.id} created by ${token.userId}`
+                description: `user ${newUser.id} created by ${token.userId}`
             }
         });
 
-         const html = await render(React.createElement(WelcomeEmail, { name: newUser.name, email: newUser.email }));
+        const html = await render(React.createElement(WelcomeEmail, { name: newUser.name, email: newUser.email }));
         await sendEmail({
             to: newUser.email,
             subject: "Welcome to Kisna",

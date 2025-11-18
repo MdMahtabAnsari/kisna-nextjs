@@ -22,7 +22,7 @@ export function TransectionFilterCard({
 }: Props) {
 
 
-    
+
     // Clear filters handler
     const handleClearFilters = () => {
         onSearchTermChange('');

@@ -1,11 +1,11 @@
 import { TableRow, TableCell } from "@/components/ui/table";
-import { RechargeFilter } from "@/lib/schema/api-response/recharge";
 import { Badge } from "@/components/ui/badge";
+import { RechargeRouterOutputs } from "@/server/api/routers/admin/recharge";
 
 
 
 interface RechargeRowProps {
-    recharge: RechargeFilter;
+    recharge: RechargeRouterOutputs['filterRecharges']['recharges'][number];
 }
 
 export const getStatusBadge = (status: string) => {
@@ -38,10 +38,10 @@ export const RechargeRow = ({recharge}: RechargeRowProps) => {
                 </div>
             </TableCell>
             <TableCell className="font-medium text-green-600">
-                ₹{recharge.payment?.amount|| 'N/A'}
+                ₹{Number(recharge.payment?.amount).toFixed(2)}
             </TableCell>
             <TableCell className="font-medium text-blue-600">
-                {recharge.points} pts
+                {Number(recharge.points).toFixed(2)} pts
             </TableCell>
             <TableCell>
                 {new Date(recharge.createdAt).toLocaleDateString('en-IN', {

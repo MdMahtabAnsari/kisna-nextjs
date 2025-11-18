@@ -1,11 +1,10 @@
 "use client"
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Search } from 'lucide-react';
-import { getDummyCards } from '@/lib/api/card';
-import { toast } from 'sonner'
+import { api } from '@/trpc/react';
 
 interface CardSearchProps {
     searchCardNumber: string;
@@ -17,21 +16,8 @@ export const CardSearch: React.FC<CardSearchProps> = ({
     searchCard,
 }) => {
     const [cardNo, setCardNo] = useState(searchCardNumber);
-    const [cards, setCards] = useState<{ cardNumber: string }[] | null>([]);
-    const fetchDummyCards = async () => {
-        const response = await getDummyCards();
-        if (response.status === "success") {
-            setCards(response.data);
-        }
-        else {
-            toast.error(response.message || 'Failed to fetch dummy cards');
-        }
+    const { data } = api.admin.card.getDummyCards.useQuery();
 
-    }
-
-    useEffect(() => {
-        fetchDummyCards();
-    }, []);
 
     return (
         <Card className="mb-6">
@@ -60,7 +46,7 @@ export const CardSearch: React.FC<CardSearchProps> = ({
                 <div className="mt-4 text-center text-sm text-gray-500">
                     <p>Demo Card Numbers to try:</p>
                     <div className="mt-2 flex flex-wrap justify-center gap-2">
-                        {cards && cards.length > 0 && cards.map(card => (
+                        {data && data.length > 0 && data.map(card => (
                             <Button
                                 variant="outline"
                                 key={card.cardNumber}

@@ -1,11 +1,11 @@
 import { Modal } from "@/components/modal";
 import { TransectionDetail } from "@/components/transection/transection-detail";
 import { useTransactionModalStore } from "@/stores/transection-modal";
-import { TransectionFilter } from "@/lib/schema/api-response/transection";
+import { TransactionRouterOutput } from "@/server/api/routers/admin/transaction";
 
 
 interface TransactionModalProps {
-    transection: TransectionFilter;
+    transection: TransactionRouterOutput['filteredTransactions']['transactions'][number];
     onRefund?: (transactionId: string) => void;
     showRefundButton?: boolean;
 }

@@ -2,16 +2,15 @@
 import { TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Eye } from "lucide-react";
-import { TransectionFilter } from "@/lib/schema/api-response/transection";
 import { getStatusBadge } from "@/components/recharge/recharge-row";
 import { Loader2 } from "lucide-react";
-
+import { TransactionRouterOutput } from "@/server/api/routers/admin/transaction";
 
 
 
 interface TransactionRowProps {
-    transaction: TransectionFilter;
-    onViewDetails: (transaction: TransectionFilter) => void;
+    transaction: TransactionRouterOutput['filteredTransactions']['transactions'][number];
+    onViewDetails: (transaction: TransactionRouterOutput['filteredTransactions']['transactions'][number]) => void;
     onRefund?: (transactionId: string) => void;
     showRefundButton?: boolean;
     loadingAction?: string;
@@ -44,13 +43,13 @@ export function TransactionRow({
                 <p className="font-medium">{transaction.productName}</p>
             </TableCell>
             <TableCell className="font-medium text-red-600">
-                ₹{transaction.productPrice}
+                ₹{Number(transaction.productPrice).toFixed(2)}
             </TableCell>
             <TableCell>
                 {transaction.quantity}
             </TableCell>
             <TableCell className="font-medium text-green-600">
-                {transaction.pointsUsed} pts
+                {Number(transaction.pointsUsed).toFixed(2)} pts
             </TableCell>
             <TableCell>
                 {new Date(transaction.createdAt).toLocaleDateString('en-IN')} <br />

@@ -6,26 +6,33 @@ import { FilterCard } from '@/components/recharge/filter-card'
 import { RechargeTableContent } from '@/components/recharge/recharge-table-content'
 import { EmptyState } from '@/components/card/empty-state'
 import { PaginationComponent } from '@/components/page/pagination'
-import { getRechargesWithFilters } from '@/lib/api/recharge'
-import { RechargeWithPaginationSchema } from '@/lib/schema/api-response/recharge'
 import { RechargeStatusEnum } from '@/lib/schema/recharge'
 import { DayEnum } from '@/lib/schema/day'
 import { useDebounceCallback } from 'usehooks-ts'
-import { toast } from "sonner";
 import { Loader } from '@/components/loader'
+import {api} from '@/trpc/react';
 
 
 export function RechargeTable() {
-    const [recharges, setRecharges] = useState<RechargeWithPaginationSchema | null>(null)
     const [searchTerm, setSearchTerm] = useState('')
     const [statusFilter, setStatusFilter] = useState<RechargeStatusEnum | 'ALL'>('ALL')
     const [dateFilter, setDateFilter] = useState<DayEnum | 'ALL'>('ALL')
-    const [loading, setLoading] = useState(true)
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm)
     const debounceSearch = useDebounceCallback(setDebouncedSearchTerm, 300)
+    const [page, setPage] = useState(1);
+    const [limit,] = useState(10);
+
+    const {data,isPending,error} = api.admin.recharge.filterRecharges.useQuery({
+        identifier: debouncedSearchTerm === '' ? undefined : debouncedSearchTerm,
+        status: statusFilter === 'ALL' ? undefined : statusFilter,
+        days: dateFilter === 'ALL' ? undefined : dateFilter,
+        page: page.toString(),
+        limit: limit.toString()
+    });
 
     useEffect(() => {
         debounceSearch(searchTerm)
+        setPage(1)
     }, [debounceSearch, searchTerm])
 
     const handleSearchChange = useCallback((value: string) => {
@@ -34,50 +41,18 @@ export function RechargeTable() {
 
     const handleStatusChange = useCallback((value: string) => {
         setStatusFilter(value as RechargeStatusEnum | 'ALL')
+        setPage(1)
     }, [])
 
     const handleDateChange = useCallback((value: string) => {
         setDateFilter(value as DayEnum | 'ALL')
+        setPage(1)
     }, [])
 
-    const fetchRecharges = useCallback(async (page: number = 1) => {
-        setLoading(true)
-        const response = await getRechargesWithFilters({
-            identifier: debouncedSearchTerm === '' ? undefined : debouncedSearchTerm,
-            status: statusFilter === 'ALL' ? undefined : statusFilter,
-            days: dateFilter === 'ALL' ? undefined : dateFilter,
-            page: page.toString(),
-            limit: recharges?.pagination?.limit ? recharges.pagination.limit.toString() : '10'
-        })
-        if (response.status === 'success') {
-            setRecharges(response.data)
-        } else {
-            toast.error(response.message || 'Failed to fetch recharges')
-            if (response.statusCode === 404) {
-                setRecharges(prev => {
-                    if (prev) {
-                        return {
-                            recharges: [],
-                            pagination: {
-                                ...prev.pagination,
-                                totalItems: 0
-                            }
-                        }
-                    }
-                    return null
-                })
-            }
-        }
-        setLoading(false)
-    }, [debouncedSearchTerm, statusFilter, dateFilter, recharges?.pagination.limit])
 
     const onPageChange = useCallback((page: number) => {
-        fetchRecharges(page)
-    }, [fetchRecharges])
-
-    useEffect(() => {
-        fetchRecharges()
-    }, [fetchRecharges])
+        setPage(page)
+    }, [])
 
     return (
         <>
@@ -102,19 +77,21 @@ export function RechargeTable() {
             />
             <Card>
                 <CardHeader>
-                    <CardTitle>Total Recharges({recharges?.pagination.totalItems || 0})</CardTitle>
+                    <CardTitle>Total Recharges({data?.pagination.totalItems || 0})</CardTitle>
                     <CardDescription>
                         View and manage all recharge transactions.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {loading ? (
+                    {isPending ? (
                         <Loader />
-                    ) : recharges && recharges.recharges.length > 0 ? (
+                    ) : error ? (
+                        <div className="text-red-500">Error: {error.message}</div>
+                    ): data && data.recharges.length > 0 ? (
                         <>
-                            <RechargeTableContent recharges={recharges.recharges} />
+                            <RechargeTableContent recharges={data.recharges} />
                             <PaginationComponent
-                                pageDetails={recharges.pagination}
+                                pageDetails={data.pagination}
                                 onPageChange={onPageChange}
                             />
                         </>

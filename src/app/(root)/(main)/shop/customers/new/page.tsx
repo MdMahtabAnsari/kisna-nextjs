@@ -12,12 +12,10 @@ import { User, Upload, FileImage, Save } from 'lucide-react'
 import { CldUploadWidget, CldImage } from 'next-cloudinary'
 import { CreateUserSchema, createUserSchema } from '@/lib/schema/shop-owner/user'
 import { generateFromEmail } from "unique-username-generator";
-import { createUser } from '@/lib/api/shop-owner/user'
 import { useDebounceCallback } from 'usehooks-ts'
-import { useState, useEffect } from 'react'
-import { isIdentifierAvailable } from '@/lib/api/user'
+import { useState, useEffect} from 'react'
 import { identifierObj } from '@/lib/schema/user'
-
+import {api} from '@/trpc/react'
 
 export default function AddCustomer() {
   const form = useForm<CreateUserSchema>({
@@ -45,114 +43,59 @@ export default function AddCustomer() {
   const [debouncePhone, setDebouncePhone] = useState<string>("");
   const [debounceUserId, setDebounceUserId] = useState<string>("");
   const [debounceAadhaarNumber, setDebounceAadhaarNumber] = useState<string>("");
-  const [isEmailAvailable, setIsEmailAvailable] = useState<boolean>(false);
-  const [isPhoneAvailable, setIsPhoneAvailable] = useState<boolean>(false);
-  const [isUserIdAvailable, setIsUserIdAvailable] = useState<boolean>(false);
-  const [isAadhaarNumberAvailable, setIsAadhaarNumberAvailable] = useState<boolean>(false);
   const debounceEmailCheck = useDebounceCallback(setDebounceEmail, 500);
   const debouncePhoneCheck = useDebounceCallback(setDebouncePhone, 500);
   const debounceUserIdCheck = useDebounceCallback(setDebounceUserId, 500);
   const debounceAadhaarNumberCheck = useDebounceCallback(setDebounceAadhaarNumber, 500);
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debounceEmail) {
-        if (!identifierObj.safeParse({ email: debounceEmail }).success) {
-          setIsEmailAvailable(false);
-          return;
-        }
-        const result = await isIdentifierAvailable({ email: debounceEmail });
-        if (result.status === "success") {
-          setIsEmailAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("user.email", {
-              type: "manual",
-              message: "Email is already taken",
-            });
-          }
+  const createUserMutation = api.shopOwner.user.createUser.useMutation();
+  const { data: emailData } = api.common.user.isAvailable.useQuery({ email: debounceEmail },{
+      enabled:identifierObj.safeParse({email:debounceEmail}).success,
+      staleTime:0,
+    })
+    const { data: phoneData } = api.common.user.isAvailable.useQuery({ phone: debouncePhone },{
+      enabled:identifierObj.safeParse({phone:debouncePhone}).success,
+      staleTime:0,
+    })
+    const { data: userIdData } = api.common.user.isAvailable.useQuery({ userId: debounceUserId },{
+      enabled:identifierObj.safeParse({userId:debounceUserId}).success,
+      staleTime:0,
+    })
+    const { data: aadhaarNumberData } = api.common.user.isAvailable.useQuery({ aadhaarNumber: debounceAadhaarNumber },{
+      enabled:identifierObj.safeParse({aadhaarNumber:debounceAadhaarNumber}).success,
+      staleTime:0,
+    })
 
-        } else {
-          setIsEmailAvailable(false);
-          toast.error(result.message || "Failed to check email availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debounceEmail, form])
-
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debouncePhone) {
-        if (!identifierObj.safeParse({ phone: debouncePhone }).success) {
-          setIsPhoneAvailable(false);
-          return;
-        }
-        const result = await isIdentifierAvailable({ phone: debouncePhone });
-        if (result.status === "success") {
-          setIsPhoneAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("user.phone", {
-              type: "manual",
-              message: "Phone number is already taken",
-            });
-          }
-
-        } else {
-          setIsPhoneAvailable(false);
-          toast.error(result.message || "Failed to check phone availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debouncePhone, form])
-  useEffect(() => {
-    const checkAvailability = async () => {
-      if (debounceUserId) {
-        if (!identifierObj.safeParse({ userId: debounceUserId }).success) {
-          setIsUserIdAvailable(false);
-          return;
-        }
-        const result = await isIdentifierAvailable({ userId: debounceUserId });
-        if (result.status === "success") {
-          setIsUserIdAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("user.userId", {
-              type: "manual",
-              message: "User ID is already taken",
-            });
-          }
-        } else {
-          setIsUserIdAvailable(false);
-          toast.error(result.message || "Failed to check user ID availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debounceUserId, form])
+    useEffect(() => {
+    if (emailData && !emailData.available) {
+      form.setError('user.email', { type: 'manual', message: 'Email is already in use' });
+    } else {
+      form.clearErrors('user.email');
+    }
+  }, [emailData, form]);
 
   useEffect(() => {
-    const checkAvailability = async () => {
-      if (debounceAadhaarNumber) {
-        if (!identifierObj.safeParse({ aadhaarNumber: debounceAadhaarNumber }).success) {
-          setIsAadhaarNumberAvailable(false);
-          return;
-        }
-        const result = await isIdentifierAvailable({ aadhaarNumber: debounceAadhaarNumber });
-        if (result.status === "success") {
-          setIsAadhaarNumberAvailable(result.data.available);
-          if (!result.data.available) {
-            form.setError("user.aadhaarNumber", {
-              type: "manual",
-              message: "Aadhaar number is already taken",
-            });
-          }
-        } else {
-          setIsAadhaarNumberAvailable(false);
-          toast.error(result.message || "Failed to check Aadhaar number availability");
-        }
-      }
-    };
-    checkAvailability();
-  }, [debounceAadhaarNumber, form])
+    if (phoneData && !phoneData.available) {
+      form.setError('user.phone', { type: 'manual', message: 'Phone number is already in use' });
+    } else {
+      form.clearErrors('user.phone');
+    }
+  }, [phoneData, form]);
+  useEffect(() => {
+    if (userIdData && !userIdData.available) {
+      form.setError('user.userId', { type: 'manual', message: 'User ID is already in use' });
+    } else {
+      form.clearErrors('user.userId');
+    }
+  }, [userIdData, form]);
+
+  useEffect(() => {
+    if (aadhaarNumberData && !aadhaarNumberData.available) {
+      form.setError('user.aadhaarNumber', { type: 'manual', message: 'Aadhaar Number is already in use' });
+    } else {
+      form.clearErrors('user.aadhaarNumber');
+    }
+  }, [aadhaarNumberData, form]);
+
 
 
   const generateUserId = () => {
@@ -166,12 +109,13 @@ export default function AddCustomer() {
   }
 
   const onSubmit = async (data: CreateUserSchema) => {
-    const response = await createUser(data)
-    if (response.status === 'success') {
-      toast.success("User created successfully")
-      form.reset()
-    } else {
-      toast.error(response.message || "Failed to create user")
+    try {
+      await createUserMutation.mutateAsync(data);
+      toast.success("User created successfully");
+      form.reset();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "An error occurred";
+      toast.error(message);
     }
   }
 
@@ -532,7 +476,7 @@ export default function AddCustomer() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={form.formState.isSubmitting || !form.formState.isValid || !isEmailAvailable || !isPhoneAvailable || !isUserIdAvailable || !isAadhaarNumberAvailable}
+                  disabled={form.formState.isSubmitting || !form.formState.isValid || emailData?.available === false || phoneData?.available === false || userIdData?.available === false || aadhaarNumberData?.available === false}
                   className="min-w-32"
                 >
                   {form.formState.isSubmitting ? (

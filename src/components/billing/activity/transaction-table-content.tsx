@@ -1,10 +1,10 @@
 import React from 'react';
 import { Table, TableHeader, TableRow, TableHead, TableBody } from '@/components/ui/table';
-import { TransectionActivity } from '@/lib/schema/api-response/billing';
 import { TransactionRow } from '@/components/billing/activity/transaction-row';
+import { BillingRouterOutputs } from '@/server/api/routers/admin/billing';
 
 interface Props {
-  activities: TransectionActivity[];
+  activities: BillingRouterOutputs['getCardActivities']['activities'];
 }
 
 export const TransactionTableContent = ({ activities }: Props) => (

@@ -3,12 +3,9 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { Store, Calendar, Search, Building } from 'lucide-react';
-import { getAllShopsWithIdAndName } from '@/lib/api/shop'
-import { useEffect, useState } from 'react'
-import { ShopByIdAndName } from '@/lib/schema/api-response/shop';
-import { toast } from 'sonner'
 import { DayEnum } from '@/lib/schema/day';
 import { useRouter } from 'next/navigation';
+import {api} from '@/trpc/react';
 
 
 interface Props {
@@ -27,21 +24,10 @@ export const ShopFilter = ({
     searchTerm,
     onSearchTermChange
 }: Props) => {
-    const [shops, setShops] = useState<ShopByIdAndName[] | null>(null);
     const router = useRouter();
 
-    const fetchShops = async () => {
-        const shops = await getAllShopsWithIdAndName();
-        if (shops.status === 'success') {
-            setShops(shops.data.shops);
-        } else {
-            toast.error(shops.message || 'Failed to fetch shops');
-        }
-    };
+    const {data} = api.admin.shop.getShopsIdAndName.useQuery();
 
-    useEffect(() => {
-        fetchShops();
-    }, []);
     return (
 
         <Card className="mb-6">
@@ -53,13 +39,13 @@ export const ShopFilter = ({
             </CardHeader>
             <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <Select value={shopId} onValueChange={(value) => router.push(`/admin/billing/shops?shopId=${value}&name=${shops?.find(shop => shop.id === value)?.name}`)}>
+                    <Select value={shopId} onValueChange={(value) => router.push(`/admin/billing/shops?shopId=${value}&name=${data?.find(shop => shop.id === value)?.name}`)}>
                         <SelectTrigger>
                             <Building className="h-4 w-4 mr-2" />
                             <SelectValue placeholder="Choose a shop" />
                         </SelectTrigger>
                         <SelectContent>
-                            {shops && shops.map(shop => (
+                            {data && data.map(shop => (
                                 <SelectItem key={shop.id} value={shop.id}>
                                     {shop.name}
                                 </SelectItem>

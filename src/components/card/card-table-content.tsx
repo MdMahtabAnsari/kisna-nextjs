@@ -1,11 +1,11 @@
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CardRow } from './card-row'
-import { CardSchema } from '@/lib/schema/api-response/card'
+import { CardRouterOutputs } from '@/server/api/routers/admin/card'
 
 
 
 interface CardsTableContentProps {
-    cards: CardSchema[]
+    cards: CardRouterOutputs['filterCards']['cards']
     onApproveCard: (cardId: string, shouldBlock: boolean) => void
 }
 

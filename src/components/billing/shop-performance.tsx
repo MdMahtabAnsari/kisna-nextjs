@@ -1,54 +1,30 @@
 "use client";
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/card/empty-state'
 import { PaginationComponent } from '@/components/page/pagination'
-import { toast } from "sonner";
 import { Loader } from '@/components/loader'
-import { getShopPerformance } from '@/lib/api/billing';
-import { ShopPerformanceWithPaginationSchema } from '@/lib/schema/api-response/billing';
 import { ShopCard } from '@/components/billing/shop-card';
 import { useRouter } from 'next/navigation';
+import { api } from '@/trpc/react';
 
 export function ShopPerformance() {
-    const [shops, setShops] = useState<ShopPerformanceWithPaginationSchema | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
     const router = useRouter();
+    const [page, setPage] = useState<number>(1);
+    const [limit,] = useState<number>(10);
 
-    const fetchShops = useCallback(async (page: number = 1) => {
-        setLoading(true);
-        const response = await getShopPerformance({ page: page.toString(), limit: '10' });
-        if (response.status === 'success') {
-            setShops(response.data);
-        } else {
-            toast.error(response.message || 'Failed to fetch shop performance');
-            if (response.statusCode === 404) {
-                setShops(prev => {
-                    if (prev) {
-                        return {
-                            shops: [],
-                            pagination: {
-                                ...prev.pagination,
-                                totalItems: 0
-                            }
-                        };
-                    }
-                    return null;
-                });
-            }
-        }
-        setLoading(false);
-    }, []);
+    const { data, isPending, error } = api.admin.billing.getShopPerformance.useQuery({
+        page: page.toString(),
+        limit: limit.toString()
+    });
+
 
     const handlePageChange = useCallback((page: number) => {
-        fetchShops(page);
-    }, [fetchShops]);
+        setPage(page);
+    }, []);
 
-    useEffect(() => {
-        fetchShops();
-    }, [fetchShops]);
 
-    const handleShopClick = (shopId: string,name:string) => {
+    const handleShopClick = (shopId: string, name: string) => {
         router.push(`/admin/billing/shops?shopId=${shopId}&name=${name}`);
     }
 
@@ -59,16 +35,18 @@ export function ShopPerformance() {
             </CardHeader>
             <CardContent>
                 <div className="grid gap-4">
-                    {loading ? (
+                    {isPending ? (
                         <Loader />
-                    ) : shops && shops.shops.length ? (
+                    ) : error ? (
+                        <div className="text-red-600">Error loading shop performance data.</div>
+                    ) : data && data.shops.length ? (
                         <>
-                            {shops.shops.map(shop => (
+                            {data.shops.map(shop => (
                                 <ShopCard key={shop.id} shop={shop} onShopClick={handleShopClick} />
                             ))}
 
                             <PaginationComponent
-                                pageDetails={shops.pagination}
+                                pageDetails={data.pagination}
                                 onPageChange={handlePageChange}
                             />
                         </>

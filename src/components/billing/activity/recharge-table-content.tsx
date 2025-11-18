@@ -2,9 +2,10 @@ import React from 'react';
 import { Table, TableHeader, TableRow, TableHead, TableBody } from '@/components/ui/table';
 import { RechargeRow } from "@/components/billing/activity/recharge-row";
 import { RechargeActivity } from '@/lib/schema/api-response/billing';
+import { BillingRouterOutputs } from '@/server/api/routers/admin/billing';
 
 interface Props{
-  activities: RechargeActivity[];
+  activities: BillingRouterOutputs['getCardActivities']['activities'] ;
 }
 export const RechargeTableContent = ({ activities }: Props) => (
   <div className="rounded-md border">

@@ -1,10 +1,10 @@
 import React from 'react';
 import { Table, TableHeader, TableRow, TableHead, TableBody } from '@/components/ui/table';
 import { ShopRow } from '@/components/billing/shop/shop-row';
-import { BillingFilter } from '@/lib/schema/api-response/billing';
+import { BillingRouterOutputs } from '@/server/api/routers/admin/billing';
 
 interface Props {
-    transactions: BillingFilter[];
+    transactions: BillingRouterOutputs['filteredTransactions']['transactions'];
 }
 
 export const ShopTableContent: React.FC<Props> = ({ transactions }) => {

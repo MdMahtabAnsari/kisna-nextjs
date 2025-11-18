@@ -3,71 +3,41 @@ import { useState, useEffect, useCallback } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { EmptyState } from '@/components/card/empty-state'
 import { PaginationComponent } from '@/components/page/pagination'
-import { toast } from "sonner";
 import { Loader } from '@/components/loader'
-import { getBillingtransactions } from '@/lib/api/billing';
-import { BillingWithPaginationSchema } from '@/lib/schema/api-response/billing';
 import { ShopTableContent } from '@/components/billing/shop/shop-table-content';
 import { DayEnum } from '@/lib/schema/day';
 import { useDebounceCallback } from 'usehooks-ts';
 import { ShopFilter } from '@/components/billing/shop/filter';
 import { Store } from 'lucide-react';
 import { Stats } from "@/components/billing/shop/stats";
+import {api} from '@/trpc/react';
 
 export function ShopTransactionTable({ shopId }: { shopId: string | undefined }) {
-    const [transactions, settransactions] = useState<BillingWithPaginationSchema | null>(null);
-    const [loading, setLoading] = useState<boolean>(true);
     const [dateFilter, setDateFilter] = useState<DayEnum | 'ALL'>('ALL');
     const [searchTerm, setSearchTerm] = useState('')
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchTerm)
     const debounceSearch = useDebounceCallback(setDebouncedSearchTerm, 300)
+    const [page, setPage] = useState(1);
+    const [limit,] = useState(10);
+    const {data,isPending,error} = api.admin.billing.filteredTransactions.useQuery({
+        shopId: shopId || '',
+        days: dateFilter === 'ALL' ? undefined : dateFilter,
+        identifier: debouncedSearchTerm === '' ? undefined : debouncedSearchTerm,
+        page: page.toString(),
+        limit: limit.toString()
+    },{
+        enabled: !!shopId
+    });
 
     useEffect(() => {
         debounceSearch(searchTerm)
+        setPage(1)
     }, [debounceSearch, searchTerm])
 
-    const fetchShops = useCallback(async (page: number = 1) => {
-        if (!shopId) {
-            setLoading(false);
-            return;
-        }
-        setLoading(true);
-        const response = await getBillingtransactions({
-            shopId,
-            page: page.toString(),
-            limit: '10',
-            days: dateFilter === 'ALL' ? undefined : dateFilter,
-            identifier: debouncedSearchTerm === '' ? undefined : debouncedSearchTerm
-        });
-        if (response.status === 'success') {
-            settransactions(response.data);
-        } else {
-            toast.error(response.message || 'Failed to fetch shop performance');
-            if (response.statusCode === 404) {
-                settransactions(prev => {
-                    if (prev) {
-                        return {
-                            transections: [],
-                            pagination: {
-                                ...prev.pagination,
-                                totalItems: 0
-                            }
-                        };
-                    }
-                    return null;
-                });
-            }
-        }
-        setLoading(false);
-    }, [dateFilter, debouncedSearchTerm, shopId]);
 
     const handlePageChange = useCallback((page: number) => {
-        fetchShops(page);
-    }, [fetchShops]);
-
-    useEffect(() => {
-        fetchShops();
-    }, [fetchShops]);
+        setPage(page)
+    }, []);
 
 
     return (
@@ -84,19 +54,23 @@ export function ShopTransactionTable({ shopId }: { shopId: string | undefined })
             }
             {shopId ? (<Card>
                 <CardHeader>
-                    <CardTitle>Transaction History ({transactions?.pagination.totalItems})</CardTitle>
+                    <CardTitle>Transaction History ({data?.pagination.totalItems || 0})</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="rounded-md border">
-                        {loading ? (
+                        {isPending ? (
                             <Loader />
-                        ) : transactions && transactions.transections.length > 0 ? (
+                        ) : error ? (
+                            <div className="p-4">
+                                <p className="text-red-600">Error loading transactions. Please try again.</p>
+                            </div>
+                        ):data && data.transactions.length > 0 ? (
                             <>
                                 <ShopTableContent
-                                    transactions={transactions.transections}
+                                    transactions={data.transactions}
                                 />
                                 <PaginationComponent
-                                    pageDetails={transactions.pagination}
+                                    pageDetails={data.pagination}
                                     onPageChange={handlePageChange}
                                 />
                             </>

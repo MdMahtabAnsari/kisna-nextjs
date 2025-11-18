@@ -1,75 +1,39 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
-import { getTodayAvgPercentageChangeWithShopId, getTodayRevenuePercentageChangeWithShopId, getTodayTransectionCountPercentageChangeWithShopId } from "@/lib/api/transection";
-import { getUniqueUsersCountWithShopId } from "@/lib/api/transection";
 import { StatsCard, StatsCardSkeleton } from "@/components/recharge/stats-card";
 import { StatsCard as PercentageStats, StatsCardSkeleton as PercentageStatsCardSkeleton } from "@/components/billing/stats-card";
-import { TransectionCountTodayPercentageChangeSchema, AvgTransectionAmountPercentageChange, TransectionPercentageChangeSchema } from "@/lib/schema/api-response/transection";
-import { toast } from "sonner";
 import { TrendingDown, TrendingUp, IndianRupee, ShoppingCart, User } from "lucide-react";
+import {api} from '@/trpc/react';
 
 export function Stats({ shopId }: { shopId: string }) {
-    const [transactionCount, settransactionCount] = useState<TransectionCountTodayPercentageChangeSchema | null>(null);
-    const [avgtransactionAmount, setAvgtransactionAmount] = useState<AvgTransectionAmountPercentageChange | null>(null);
-    const [transactionPercentageChange, settransactionPercentageChange] = useState<TransectionPercentageChangeSchema | null>(null);
-    const [uniqueUsersCount, setUniqueUsersCount] = useState<number | null>(null);
 
-    const fetchData = useCallback(async () => {
-        settransactionCount(null);
-        setAvgtransactionAmount(null);
-        settransactionPercentageChange(null);
-        setUniqueUsersCount(null);
-        const [avgtransaction, revenue, transactionCount, uniqueUsers] = await Promise.all([
-            getTodayAvgPercentageChangeWithShopId(shopId),
-            getTodayRevenuePercentageChangeWithShopId(shopId),
-            getTodayTransectionCountPercentageChangeWithShopId(shopId),
-            getUniqueUsersCountWithShopId(shopId)
+    const {data:transactionCountData,isPending:transactionCountIsPending,error:transactionCountError} = api.admin.transaction.getTransactionCountStatisticsByShopId.useQuery(shopId,{
+        enabled: !!shopId
+    });
 
-        ])
-        if (avgtransaction.status === 'success') {
-            setAvgtransactionAmount(avgtransaction.data);
-        }
-        else {
-            toast.error(avgtransaction.message || "Failed to fetch average transaction amount");
-        }
-        if (revenue.status === "success") {
-            settransactionPercentageChange(revenue.data);
-        }
-        else {
-            toast.error(revenue.message || "Failed to fetch transaction percentage change");
-        }
-        if (transactionCount.status === 'success') {
-            settransactionCount(transactionCount.data);
-        }
-        else {
-            toast.error(transactionCount.message || "Failed to fetch transaction count percentage change")
-        }
-        if (uniqueUsers.status === "success") {
-            setUniqueUsersCount(uniqueUsers.data.totalUniqueUsers);
-        }
-        else {
-            toast.error(uniqueUsers.message || "Failed to fetch unique users count");
-        }
-    }, [shopId])
-
-    useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+    const {data:avgtransactionData,isPending:avgtransactionIsPending,error:avgtransactionError} = api.admin.transaction.getAverageTransactionAmountStatisticsByShopId.useQuery(shopId,{
+        enabled: !!shopId
+    });
+    const {data:transactionPercentageData,isPending:transactionPercentageIsPending,error:transactionPercentageError} = api.admin.transaction.getRevenueAmountStatisticsByShopId.useQuery(shopId,{
+        enabled: !!shopId
+    });
+    const {data:uniqueUsersData,isPending:uniqueUsersIsPending,error:uniqueUsersError} = api.admin.transaction.getUniqueUserTransactionCountByShopId.useQuery(shopId,{
+        enabled: !!shopId
+    });
 
     return (
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
             {
-                transactionPercentageChange !== null ? (
+                !transactionPercentageIsPending && !transactionPercentageError ? (
                     <PercentageStats
                         title="Total Revenue"
-                        value={transactionPercentageChange.totalRevenue}
+                        value={transactionPercentageData.totalRevenue.toFixed(2)}
                         icon={IndianRupee}
-                        iconColor={transactionPercentageChange.totalRevenue > 0 ? "text-green-600" : "text-red-600"}
+                        iconColor={transactionPercentageData.totalRevenue > 0 ? "text-green-600" : "text-red-600"}
                         prefix="₹"
                         change={{
-                            value: `${transactionPercentageChange.percentageChange.toFixed(2)}%`,
-                            icon: transactionPercentageChange.percentageChange > 0 ? TrendingUp : TrendingDown,
-                            color: transactionPercentageChange.percentageChange > 0 ? "text-green-600" : "text-red-600",
+                            value: `${transactionPercentageData.todayPercentageChange.toFixed(2)}%`,
+                            icon: transactionPercentageData.todayPercentageChange > 0 ? TrendingUp : TrendingDown,
+                            color: transactionPercentageData.todayPercentageChange > 0 ? "text-green-600" : "text-red-600",
                             label: "from yesterday"
                         }}
                     />
@@ -78,16 +42,16 @@ export function Stats({ shopId }: { shopId: string }) {
                 )
             }
             {
-                transactionCount !== null ? (
+                !transactionCountIsPending && !transactionCountError ? (
                     <PercentageStats
                         title="Total transactions"
-                        value={transactionCount.totalTransections}
+                        value={transactionCountData.totalTransactions.toFixed(2)}
                         icon={ShoppingCart}
-                        iconColor={transactionCount.percentageChange > 0 ? "text-green-600" : "text-red-600"}
+                        iconColor={transactionCountData.todayPercentageChange > 0 ? "text-green-600" : "text-red-600"}
                         change={{
-                            value: `${transactionCount.percentageChange.toFixed(2)}%`,
-                            icon: transactionCount.percentageChange > 0 ? TrendingUp : TrendingDown,
-                            color: transactionCount.percentageChange > 0 ? "text-green-600" : "text-red-600",
+                            value: `${transactionCountData.todayPercentageChange.toFixed(2)}%`,
+                            icon: transactionCountData.todayPercentageChange > 0 ? TrendingUp : TrendingDown,
+                            color: transactionCountData.todayPercentageChange > 0 ? "text-green-600" : "text-red-600",
                             label: "from yesterday"
                         }}
                     />
@@ -96,17 +60,17 @@ export function Stats({ shopId }: { shopId: string }) {
                 )
             }
             {
-                avgtransactionAmount !== null ? (
+                !avgtransactionIsPending && !avgtransactionError ? (
                     <PercentageStats
                         title="Average Transaction"
-                        value={avgtransactionAmount.totalAmount.toFixed(2)}
+                        value={avgtransactionData.totalAmount.toFixed(2)}
                         icon={IndianRupee}
-                        iconColor={avgtransactionAmount.percentageChange > 0 ? "text-green-600" : "text-red-600"}
+                        iconColor={avgtransactionData.todayPercentageChange > 0 ? "text-green-600" : "text-red-600"}
                         prefix="₹"
                         change={{
-                            value: `${avgtransactionAmount.percentageChange.toFixed(2)}%`,
-                            icon: avgtransactionAmount.percentageChange > 0 ? TrendingUp : TrendingDown,
-                            color: avgtransactionAmount.percentageChange > 0 ? "text-green-600" : "text-red-600",
+                            value: `${avgtransactionData.todayPercentageChange.toFixed(2)}%`,
+                            icon: avgtransactionData.todayPercentageChange > 0 ? TrendingUp : TrendingDown,
+                            color: avgtransactionData.todayPercentageChange > 0 ? "text-green-600" : "text-red-600",
                             label: "from yesterday"
                         }}
                     />
@@ -115,10 +79,10 @@ export function Stats({ shopId }: { shopId: string }) {
                 )
             }
             {
-                uniqueUsersCount !== null ? (
+                !uniqueUsersIsPending && !uniqueUsersError? (
                     <StatsCard
                         title="Unique Users"
-                        value={uniqueUsersCount}
+                        value={uniqueUsersData.totalUniqueUsers}
                         icon={User}
                         iconColor="text-blue-600"
                     />

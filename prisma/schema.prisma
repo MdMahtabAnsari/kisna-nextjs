@@ -11,40 +11,46 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // url      = env("DATABASE_URL")
   // directUrl = env("DIRECT_URL")
 }
 
 model User {
-  id             String        @id @default(uuid())
-  email          String        @unique
-  name           String
-  phone          String        @unique
-  userId         String        @unique
-  aadhaarNumber  String?       @unique
-  photo          String?
-  password       String
-  role           Role          @default(USER)
-  status         UserStatus    @default(PENDING)
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
-  shop           Shop?
-  createdById    String?
-  createdBy      User?         @relation("UserCreatedBy", fields: [createdById], references: [id])
-  createdUser    User[]        @relation("UserCreatedBy")
-  approvedById   String?
-  approvedBy     User?         @relation("UserApprovedBy", fields: [approvedById], references: [id])
-  approvedUser   User[]        @relation("UserApprovedBy")
-  card           Card[]        @relation("UserCard")
-  cardCreatedBy  Card[]        @relation("CardCreatedBy")
-  cardApprovedBy Card[]        @relation("CardApprovedBy")
-  documents      Document[]    @relation("UserDocument")
-  logs           Log[]         @relation("UserLog")
-  otp            OTP[]         @relation("OTPUser")
-  recharges      Recharge[]    @relation("RechargePerformedBy")
-  transactions   Transaction[] @relation("TransactionUser")
-  emailVerified  DateTime?
-  address        String?
+  id                String             @id @default(uuid())
+  email             String             @unique
+  name              String
+  phone             String             @unique
+  userId            String             @unique
+  aadhaarNumber     String?            @unique
+  photo             String?
+  password          String
+  role              Role               @default(USER)
+  status            UserStatus         @default(PENDING)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  shop              Shop?
+  createdById       String?
+  createdBy         User?              @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  createdUser       User[]             @relation("UserCreatedBy")
+  approvedById      String?
+  approvedBy        User?              @relation("UserApprovedBy", fields: [approvedById], references: [id], onDelete: Cascade)
+  approvedUser      User[]             @relation("UserApprovedBy")
+  card              Card[]             @relation("UserCard")
+  cardCreatedBy     Card[]             @relation("CardCreatedBy")
+  cardApprovedBy    Card[]             @relation("CardApprovedBy")
+  documents         Document[]         @relation("UserDocument")
+  logs              Log[]              @relation("UserLog")
+  otp               OTP[]              @relation("OTPUser")
+  recharges         Recharge[]         @relation("RechargePerformedBy")
+  transactions      Transaction[]      @relation("TransactionUser")
+  emailVerified     DateTime?
+  address           String?
+  pickupAddresses   PickupAddress[]    @relation("PickupAddress")
+  deliveryAddresses DeliveryAddress[]  @relation("DeliveryAddress")
+  bankAccounts      BankAccount[]      @relation("BankAccountUser")
+  negotiations      NegotiationPrice[] @relation("NegotiationUser")
+  orders            Order[]            @relation("UserOrder")
+  products          Product[]          @relation("ProductUser")
 }
 
 enum Role {
@@ -60,11 +66,62 @@ enum UserStatus {
   DELETED
 }
 
+model PickupAddress {
+  id             String    @id @default(uuid())
+  userId         String
+  user           User      @relation("PickupAddress", fields: [userId], references: [id], onDelete: Cascade)
+  address        String
+  phone          String
+  alternatePhone String?
+  city           String
+  state          String
+  zipCode        String
+  country        String
+  isDefault      Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  isDeleted      Boolean   @default(false)
+  products       Product[] @relation("ProductPickupAddress")
+}
+
+model DeliveryAddress {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation("DeliveryAddress", fields: [userId], references: [id], onDelete: Cascade)
+  address        String
+  phone          String
+  alternatePhone String?
+  city           String
+  state          String
+  zipCode        String
+  country        String
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  isDeleted      Boolean  @default(false)
+  orders         Order[]  @relation("OrderDeliveryAddress")
+}
+
+model BankAccount {
+  id             String                @id @default(uuid())
+  accountNumber  String                @unique
+  ifscCode       String
+  bankName       String
+  userId         String
+  accountHolder  String
+  user           User                  @relation("BankAccountUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  isDefault      Boolean               @default(false)
+  isDeleted      Boolean               @default(false)
+  paymentDetails OrderPaymentDetails[] @relation("paymentBankAccount")
+}
+
 model Shop {
   id              String               @id @default(uuid())
   name            String
   ownerId         String               @unique
-  owner           User                 @relation(fields: [ownerId], references: [id])
+  owner           User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   status          ShopStatus           @default(RUNNING)
   address         String
   phone           String               @unique
@@ -78,7 +135,7 @@ model Shop {
   workingDays     ShopWorkingDay[]     @relation("ShopWorkingDay")
   workingHours    ShopWorkingHour[]    @relation("ShopWorkingHour")
   categoryId      String
-  category        ShopCategory         @relation("ShopCategory", fields: [categoryId], references: [id])
+  category        ShopCategory         @relation("ShopCategory", fields: [categoryId], references: [id], onDelete: Cascade)
   businessDetails ShopBussinessDetail? @relation("ShopBussinessDetail")
   cards           Card[]               @relation("ShopCard")
 }
@@ -86,7 +143,7 @@ model Shop {
 model ShopBussinessDetail {
   id            String   @id @default(uuid())
   shopId        String   @unique
-  shop          Shop     @relation("ShopBussinessDetail", fields: [shopId], references: [id])
+  shop          Shop     @relation("ShopBussinessDetail", fields: [shopId], references: [id], onDelete: Cascade)
   gstNumber     String?  @unique
   licenseNumber String?  @unique
   createdAt     DateTime @default(now())
@@ -97,8 +154,8 @@ model ShopWorkingDay {
   id           String     @id @default(uuid())
   shopId       String
   workingDayId String
-  shop         Shop       @relation("ShopWorkingDay", fields: [shopId], references: [id])
-  workingDay   WorkingDay @relation("WorkingDay", fields: [workingDayId], references: [id])
+  shop         Shop       @relation("ShopWorkingDay", fields: [shopId], references: [id], onDelete: Cascade)
+  workingDay   WorkingDay @relation("WorkingDay", fields: [workingDayId], references: [id], onDelete: Cascade)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
@@ -118,7 +175,7 @@ model ShopWorkingHour {
   shopId    String
   openTime  DateTime
   closeTime DateTime
-  shop      Shop     @relation("ShopWorkingHour", fields: [shopId], references: [id])
+  shop      Shop     @relation("ShopWorkingHour", fields: [shopId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -142,16 +199,15 @@ model Card {
   cardHolder   String
   expiryDate   DateTime
   cvv          String
-  url          String
   shopId       String
-  shop         Shop          @relation("ShopCard", fields: [shopId], references: [id])
+  shop         Shop          @relation("ShopCard", fields: [shopId], references: [id], onDelete: Cascade)
   points       Decimal       @default(0) @db.Decimal(10, 2)
   userId       String
-  user         User          @relation("UserCard", fields: [userId], references: [id])
+  user         User          @relation("UserCard", fields: [userId], references: [id], onDelete: Cascade)
   createdById  String
-  createdBy    User          @relation("CardCreatedBy", fields: [createdById], references: [id])
+  createdBy    User          @relation("CardCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
   approvedById String?
-  approvedBy   User?         @relation("CardApprovedBy", fields: [approvedById], references: [id])
+  approvedBy   User?         @relation("CardApprovedBy", fields: [approvedById], references: [id], onDelete: Cascade)
   status       CardStatus    @default(PENDING)
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
@@ -179,12 +235,12 @@ enum CardStatus {
 model Recharge {
   id           String   @id @default(uuid())
   cardId       String
-  card         Card     @relation("CardRecharge", fields: [cardId], references: [id])
+  card         Card     @relation("CardRecharge", fields: [cardId], references: [id], onDelete: Cascade)
   points       Decimal  @db.Decimal(10, 2)
   rechargeById String
-  rechargeBy   User     @relation("RechargePerformedBy", fields: [rechargeById], references: [id])
+  rechargeBy   User     @relation("RechargePerformedBy", fields: [rechargeById], references: [id], onDelete: Cascade)
   shopId       String
-  shop         Shop     @relation("RechargePerformedInShop", fields: [shopId], references: [id])
+  shop         Shop     @relation("RechargePerformedInShop", fields: [shopId], references: [id], onDelete: Cascade)
   payment      Payment? @relation("PaymentRecharge")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -206,9 +262,9 @@ model Payment {
   amount     Decimal       @db.Decimal(10, 2)
   status     PaymentStatus @default(PENDING)
   cardId     String
-  card       Card          @relation("CardPayment", fields: [cardId], references: [id])
+  card       Card          @relation("CardPayment", fields: [cardId], references: [id], onDelete: Cascade)
   rechargeId String        @unique
-  recharge   Recharge      @relation("PaymentRecharge", fields: [rechargeId], references: [id])
+  recharge   Recharge      @relation("PaymentRecharge", fields: [rechargeId], references: [id], onDelete: Cascade)
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 }
@@ -224,17 +280,17 @@ enum PaymentStatus {
 model Transaction {
   id           String            @id @default(uuid())
   cardId       String
-  card         Card              @relation("CardTransaction", fields: [cardId], references: [id])
+  card         Card              @relation("CardTransaction", fields: [cardId], references: [id], onDelete: Cascade)
   productName  String
   productPrice Decimal           @db.Decimal(10, 2)
   quantity     Int               @default(1)
   pointsUsed   Decimal           @db.Decimal(10, 2)
   total        Decimal           @db.Decimal(10, 2)
   shopId       String
-  shop         Shop              @relation("TransactionShop", fields: [shopId], references: [id])
+  shop         Shop              @relation("TransactionShop", fields: [shopId], references: [id], onDelete: Cascade)
   status       TransactionStatus @default(PENDING)
   userId       String
-  user         User              @relation("TransactionUser", fields: [userId], references: [id])
+  user         User              @relation("TransactionUser", fields: [userId], references: [id], onDelete: Cascade)
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt
 }
@@ -252,7 +308,7 @@ model Document {
   url       String       @unique
   type      DocumentType
   userId    String
-  user      User         @relation("UserDocument", fields: [userId], references: [id])
+  user      User         @relation("UserDocument", fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
 
@@ -272,7 +328,7 @@ model Log {
   logType       LogType
   description   String?
   performedById String?
-  performedBy   User?      @relation("UserLog", fields: [performedById], references: [id])
+  performedBy   User?      @relation("UserLog", fields: [performedById], references: [id], onDelete: Cascade)
   beforeChange  Json?
   afterChange   Json?
   createdAt     DateTime   @default(now())
@@ -327,7 +383,7 @@ enum LogType {
 model OTP {
   id        String    @id @default(uuid())
   userId    String
-  user      User      @relation("OTPUser", fields: [userId], references: [id])
+  user      User      @relation("OTPUser", fields: [userId], references: [id], onDelete: Cascade)
   method    OTPMethod
   otp       String
   createdAt DateTime  @default(now())
@@ -347,4 +403,204 @@ model VerificationToken {
 
   @@unique([identifier, token])
   @@map("verification_tokens")
+}
+
+model Product {
+  id              String             @id @default(uuid())
+  userId          String
+  user            User               @relation("ProductUser", fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  description     String
+  quantity        Int
+  price           Decimal            @db.Decimal(10, 2)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  negotiation     NegotiationPrice[] @relation("NegotiationProduct")
+  pickupAddressId String
+  pickupAddress   PickupAddress      @relation("ProductPickupAddress", fields: [pickupAddressId], references: [id], onDelete: Cascade)
+  media           ProductMedia[]     @relation("ProductMedia")
+  isDeleted       Boolean            @default(false)
+  isActive        Boolean            @default(true)
+  orders          Order[]            @relation("OrderProduct")
+  snapshot        ProductSnapshot[]  @relation("ProductSnapshot")
+}
+
+model ProductCommission {
+  id        String         @id @default(uuid())
+  type      CommissionType
+  value     Decimal        @db.Decimal(10, 2)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  isActive  Boolean        @default(true)
+  isDeleted Boolean        @default(false)
+  Orders    Order[]        @relation("OrderCommission")
+}
+
+enum CommissionType {
+  FIXED
+  PERCENTAGE
+}
+
+model ProductMedia {
+  id        String    @id @default(uuid())
+  productId String
+  product   Product   @relation("ProductMedia", fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  type      MediaType
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model NegotiationPrice {
+  id            String            @id @default(uuid())
+  productId     String
+  product       Product           @relation("NegotiationProduct", fields: [productId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User              @relation("NegotiationUser", fields: [userId], references: [id], onDelete: Cascade)
+  quantity      Int
+  proposedPrice Decimal           @db.Decimal(10, 2)
+  status        NegotiationStatus @default(PENDING)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  isUsed        Boolean           @default(false)
+  usedAt        DateTime?
+  orders        Order[]           @relation("OrderNegotiation")
+}
+
+enum NegotiationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+}
+
+model Order {
+  id               String                @id @default(uuid())
+  userId           String
+  productId        String
+  product          Product               @relation("OrderProduct", fields: [productId], references: [id], onDelete: Cascade)
+  quantity         Int
+  price            Decimal               @db.Decimal(10, 2)
+  commissionId     String
+  commission       ProductCommission     @relation("OrderCommission", fields: [commissionId], references: [id], onDelete: Cascade)
+  commissionAmount Decimal               @db.Decimal(10, 2)
+  negociationId    String?
+  negotiation      NegotiationPrice?     @relation("OrderNegotiation", fields: [negociationId], references: [id], onDelete: Cascade)
+  user             User                  @relation("UserOrder", fields: [userId], references: [id], onDelete: Cascade)
+  addressId        String
+  address          DeliveryAddress       @relation("OrderDeliveryAddress", fields: [addressId], references: [id], onDelete: Cascade)
+  totalPrice       Decimal               @db.Decimal(10, 2)
+  statuses         OrderStatus[]         @relation("OrderStatus")
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  paymentDetails   OrderPaymentDetails[] @relation("paymentOrder")
+  productSnapshot  ProductSnapshot?      @relation("OrderProductSnapshot")
+}
+
+model ProductSnapshot {
+  id                      String                 @id @default(uuid())
+  orderId                 String                 @unique
+  order                   Order                  @relation("OrderProductSnapshot", fields: [orderId], references: [id], onDelete: Cascade)
+  productId               String
+  product                 Product                @relation("ProductSnapshot", fields: [productId], references: [id], onDelete: Cascade)
+  name                    String
+  price                   Decimal                @db.Decimal(10, 2)
+  quantity                Int
+  description             String
+  media                   ProductMediaSnapshot[] @relation("ProductSnapshotMedia")
+  pickupAddress           PickupAddressSnapshot? @relation("ProductSnapshotPickupAddress")
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+}
+
+model ProductMediaSnapshot {
+  id        String    @id @default(uuid())
+  productId String
+  product   ProductSnapshot   @relation("ProductSnapshotMedia", fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  type      MediaType
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model PickupAddressSnapshot {
+  id             String   @id @default(uuid())
+  address        String
+  phone          String
+  alternatePhone String?
+  city           String
+  state          String
+  zipCode        String
+  country        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  productId     String           @unique
+  product       ProductSnapshot  @relation("ProductSnapshotPickupAddress", fields: [productId], references: [id], onDelete: Cascade)
+
+}
+
+model OrderPaymentDetails {
+  id            String              @id @default(uuid())
+  orderId       String
+  order         Order               @relation("paymentOrder", fields: [orderId], references: [id], onDelete: Cascade)
+  bankAccountId String
+  bankAccount   BankAccount         @relation("paymentBankAccount", fields: [bankAccountId], references: [id], onDelete: Cascade)
+  transactionId String              @unique
+  amount        Decimal             @db.Decimal(10, 2)
+  status        PaymentStatus       @default(PENDING)
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  media         OrderPaymentMedia[] @relation("PaymentDetailsPayment")
+}
+
+model OrderPaymentMedia {
+  id               String              @id @default(uuid())
+  paymentDetailsId String
+  paymentDetails   OrderPaymentDetails @relation("PaymentDetailsPayment", fields: [paymentDetailsId], references: [id], onDelete: Cascade)
+  url              String
+  type             MediaType
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  @@unique([paymentDetailsId, url])
+}
+
+model OrderStatus {
+  id          String          @id @default(uuid())
+  name        OrderStatusName
+  description String?
+  orderId     String
+  order       Order           @relation("OrderStatus", fields: [orderId], references: [id], onDelete: Cascade)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  isCurrent   Boolean         @default(true)
+  media       StatusMedia[]   @relation("StatusMedia")
+}
+
+model StatusMedia {
+  id            String      @id @default(uuid())
+  url           String
+  type          MediaType
+  orderStatusId String
+  orderStatus   OrderStatus @relation("StatusMedia", fields: [orderStatusId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum OrderStatusName {
+  PLACED
+  OBSERVATION
+  CONFIRMED
+  PACKED
+  SHIPPED
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+  RETURNED
+  REFUNDED
 }

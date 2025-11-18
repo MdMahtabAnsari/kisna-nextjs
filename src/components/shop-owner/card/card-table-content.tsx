@@ -1,11 +1,11 @@
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { CardRow } from './card-row'
-import { CardSchema } from '@/lib/schema/api-response/card'
+import { CardRouterOutputs } from '@/server/api/routers/shop-owner/card'
 
 
 
 interface CardsTableContentProps {
-    cards: CardSchema[]
+    cards: CardRouterOutputs['filteredCards']['cards'];
 }
 
 export function CardsTableContent({

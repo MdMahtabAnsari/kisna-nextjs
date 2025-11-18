@@ -4,18 +4,17 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { AmountSelection } from "@/components/recharge/recharge-card/amount-selection";
 import { Summary } from "@/components/recharge/recharge-card/summary";
-import { Information } from "@/lib/schema/api-response/card";
 import { useState } from "react";
 import { Wallet, Plus } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { createRechargePayment } from "@/lib/api/user/recharge";
-import { verifyRechargePayment } from "@/lib/api/recharge";
 import { toast } from "sonner";
 import { RazorpayResponse } from "@/components/providers/payment-provider";
+import { CardRouterOutputs } from "@/server/api/routers/user/card";
+import { api } from "@/trpc/react";
 
 
 type RechargeDetailsProps = {
-    details: Information;
+    details: CardRouterOutputs['getCardInformation']['card']
 };
 
 
@@ -25,54 +24,59 @@ export const RechargeDetails: React.FC<RechargeDetailsProps> = ({
     const [rechargeAmount, setRechargeAmount] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(false);
 
+    const verifyPaymentMutation = api.common.recharge.verifyPayment.useMutation();
+    const createPaymentMutation = api.user.recharge.createPayment.useMutation();
+
     const onAmountChange = (amount: string) => {
         setRechargeAmount(amount);
     }
 
     // ...existing code...
-const handleRecharge = async () => {
-    setLoading(true);
-    const response = await createRechargePayment({ cardNo: details.cardNumber, amount: parseFloat(rechargeAmount) });
-    if (response.status === 'success') {
-        const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
-        if (!key) {
-            toast.error("Razorpay key not configured");
-            setLoading(false);
-            return;
-        }
-        if (!window.Razorpay) {
-            toast.error("Payment service not loaded. Please refresh the page.");
-            setLoading(false);
-            return;
-        }
-        const paymentObj = new window.Razorpay({
-            key: key,
-            order_id: response.data.id,
-            ...response.data,
-            handler: async (response: RazorpayResponse) => {
-                const verifyResponse = await verifyRechargePayment({
-                    orderId: response.razorpay_order_id,
-                    paymentId: response.razorpay_payment_id,
-                    signature: response.razorpay_signature
-                });
-                if (verifyResponse.status === 'success') {
-                    toast.success("Recharge successful");
-                    setRechargeAmount("");
-                     window.location.reload(); // <-- Reloads the page
-                } else {
-                    toast.error(verifyResponse.message || "Failed to verify payment");
-                }
-                setLoading(false); // <-- Move here!
+    const handleRecharge = async () => {
+        setLoading(true);
+        try {
+            const response = await createPaymentMutation.mutateAsync({ cardNo: details.cardNumber, amount: parseFloat(rechargeAmount) });
+            const key = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+            if (!key) {
+                toast.error("Razorpay key not configured");
+                setLoading(false);
+                return;
             }
-        });
-        paymentObj.open();
-        // Remove setLoading(false) here
-    } else {
-        toast.error(response.message || "Failed to create recharge payment");
-        setLoading(false);
+            if (!window.Razorpay) {
+                toast.error("Payment service not loaded. Please refresh the page.");
+                setLoading(false);
+                return;
+            }
+            const paymentObj = new window.Razorpay({
+                key: key,
+                order_id: response.id,
+                ...response,
+                handler: async (response: RazorpayResponse) => {
+                    try {
+                        await verifyPaymentMutation.mutateAsync({
+                            orderId: response.razorpay_order_id,
+                            paymentId: response.razorpay_payment_id,
+                            signature: response.razorpay_signature
+                        });
+                        toast.success("Recharge successful!");
+                    } catch (error) {
+                        const message = error instanceof Error ? error.message : "An error occurred during payment verification";
+                        toast.error(message);
+                    } finally {
+                        setLoading(false);
+                    }
+                }
+            });
+            paymentObj.open();
+            // Remove setLoading(false) here
+        } catch (error) {
+            const message = error instanceof Error ? error.message : "An error occurred while creating payment";
+            toast.error(message);
+        } finally {
+            setLoading(false);
+        }
     }
-}
-// ...existing code...
+    // ...existing code...
 
     return (
         <Card className="mt-6">
@@ -95,7 +99,7 @@ const handleRecharge = async () => {
                             <Summary
                                 rechargeAmount={rechargeAmount}
                                 type={details.type}
-                                currentPoints={details.points}
+                                currentPoints={Number(details.points)}
                             />
                         </div>
                     )}

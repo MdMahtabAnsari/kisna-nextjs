@@ -1,27 +1,17 @@
 "use client";
-import { useState, useEffect } from "react";
-import { Information } from "@/lib/schema/api-response/card";
-import { getCardInformation } from "@/lib/api/user/card";
-import { RewardCardWithLargeQR } from "@/components/customer/card/card";
+import { RewardCardWithLargeQR,RewardCardSkeleton } from "@/components/customer/card/card";
+import {api} from '@/trpc/react';
 export function CardDetails() {
-    const [info, setInfo] = useState<Information | null>(null);
+    const {data,isPending,error} = api.user.card.getCardInformation.useQuery();
 
-    const fetchCard = async () => {
-        const cardInfo = await getCardInformation();
-        if (cardInfo.status === "success") {
-            setInfo(cardInfo.data);
-        }
-    };
-
-    useEffect(() => {
-        fetchCard();
-    }, []);
-
-    if (!info) {
+    if (error) {
         return null;
+    }
+    if (isPending) {
+        return <RewardCardSkeleton />;
     }
 
     return (
-        <RewardCardWithLargeQR card={info} />
+        <RewardCardWithLargeQR card={data.card} />
     )
 }

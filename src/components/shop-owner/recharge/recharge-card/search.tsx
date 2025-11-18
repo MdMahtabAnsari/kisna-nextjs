@@ -5,9 +5,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
-import { useState, useEffect,useCallback } from "react";
-import { getDummyCards } from "@/lib/api/shop-owner/card";
-import { toast } from "sonner";
+import { useState } from "react";
+import { api } from '@/trpc/react';
 
 type CardSearchProps = {
     searchTerm: string;
@@ -19,25 +18,7 @@ export const CardSearch: React.FC<CardSearchProps> = ({
     onSearchTermChange,
 }) => {
     const [cardNo, setCardNo] = useState<string>(searchTerm);
-    const [cards, setCards] = useState<{ cardNumber: string }[] | null>([]);
-    const fetchDummyCards = useCallback(async () => {
-        const response = await getDummyCards();
-        if (response.status === "success") {
-            setCards(response.data);
-        }
-        else {
-            toast.error(response.message || 'Failed to fetch dummy cards');
-        }
-
-    }, [setCards]);
-
-    useEffect(() => {
-        setCardNo(searchTerm);
-    }, [searchTerm]);
-
-    useEffect(() => {
-        fetchDummyCards();
-    }, [fetchDummyCards]);
+    const { data } = api.shopOwner.card.getDummyCards.useQuery();
     return (<Card>
         <CardHeader>
             <CardTitle className="flex items-center">
@@ -67,7 +48,7 @@ export const CardSearch: React.FC<CardSearchProps> = ({
                 <div className="text-center text-sm text-gray-500">
                     <p>Demo Card Numbers to try:</p>
                     <div className="mt-2 flex flex-wrap gap-2 justify-center">
-                        {cards && cards.length > 0 && cards.map(card => (
+                        {data && data.cards.length > 0 && data.cards.map(card => (
                             <Button
                                 variant="outline"
                                 key={card.cardNumber}

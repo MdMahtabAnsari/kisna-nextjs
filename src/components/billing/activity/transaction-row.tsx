@@ -1,13 +1,13 @@
 import React from 'react';
 import { TableRow, TableCell } from '@/components/ui/table';
-import { TransectionActivity } from '@/lib/schema/api-response/billing';
 import { getActivityBadge } from '@/components/billing/activity/recharge-row';
 import { getStatusBadge } from '@/components/recharge/recharge-row';
+import { BillingRouterOutputs } from '@/server/api/routers/admin/billing';
 
 
 
 interface TransactionRowProps {
-  activity: TransectionActivity;
+  activity: BillingRouterOutputs['getCardActivities']['activities'][number];
 }
 
 export const TransactionRow: React.FC<TransactionRowProps> = ({ activity }) => (
@@ -32,25 +32,25 @@ export const TransactionRow: React.FC<TransactionRowProps> = ({ activity }) => (
       {getActivityBadge('TRANSECTION')}
     </TableCell>
     <TableCell className="text-sm">
-      {activity.shop.name}
+      {'shop' in activity ? activity.shop.name : 'N/A'}
     </TableCell>
     <TableCell className="font-medium text-gray-900">
-      {activity.productName}
+      {'productName' in activity ? activity.productName : 'N/A'}
     </TableCell>
-    <TableCell className={`font-medium ${activity.productPrice > 0 ? 'text-green-600' : 'text-red-600'}`}>
-      {activity.productPrice}
-    </TableCell>
-    <TableCell className="font-medium text-blue-600">
-      {activity.quantity}
+    <TableCell className={`font-medium ${'productPrice' in activity && Number(activity.productPrice) > 0 ? 'text-green-600' : 'text-red-600'}`}>
+      {'productPrice' in activity ? Number(activity.productPrice) : 0}
     </TableCell>
     <TableCell className="font-medium text-blue-600">
-      ₹{activity.total}
+      {'quantity' in activity ? activity.quantity : 0}
     </TableCell>
     <TableCell className="font-medium text-blue-600">
-      {activity.pointsUsed} pts
+      ₹{'total' in activity ? Number(activity.total) : 0}
+    </TableCell>
+    <TableCell className="font-medium text-blue-600">
+      {'pointsUsed' in activity ? `${activity.pointsUsed} pts` : '0 pts'}
     </TableCell>
     <TableCell>
-        {getStatusBadge(activity.status || 'N/A')}
+        {getStatusBadge('status' in activity ? activity.status : 'N/A')}
     </TableCell>
   </TableRow>
 )
