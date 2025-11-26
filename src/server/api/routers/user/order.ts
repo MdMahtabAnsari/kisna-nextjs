@@ -2,7 +2,7 @@ import {
     router,
     userProcedure
 } from "@/server/api/trpc";
-import { orderFilter } from "@/lib/schema/orders";
+import { orderFilter ,orderStatus} from "@/lib/schema/orders";
 import { PaginationSchema } from "@/lib/schema/page";
 import { startOfDay, endOfDay, subDays } from 'date-fns';
 import {prisma} from "@/lib/db/prisma";
@@ -138,6 +138,32 @@ export const orderRouter = router({
             throw error;
         }
     }),
+
+    orderCountByStatus: userProcedure.input(orderStatus.optional()).query(async ({ input, ctx }) => {
+        const status = input;
+        try {
+            const userId = ctx.session!.user.id as string;
+            return await prisma.order.count({
+                where: {
+                    product: {
+                        userId: userId,
+                    },
+                    ...(status ? {
+                        statuses: {
+                            some: {
+                                name: status,
+                                isCurrent: true
+                            }
+                        }
+                    } : {})
+                }
+            });
+        } catch (error) {
+            console.error("Error retrieving order count by status:", error);
+            throw error;
+        }
+    }),
+
 });
 
 export type OrderRouterOutputs = inferRouterOutputs<typeof orderRouter>;

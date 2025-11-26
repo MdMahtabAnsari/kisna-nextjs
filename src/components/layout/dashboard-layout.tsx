@@ -32,7 +32,8 @@ import {
   Home,
   History,
   X,
-  Package
+  Package,
+   BookA
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -207,11 +208,18 @@ const customerMenuItems: MenuItem[] = [
     ]
   },
   {
+    label: 'Orders',
+    icon: BookA,
+    href: '/customer/orders',
+    submenu: [
+      { label: 'All Orders', href: '/customer/orders' },
+    ]
+  },
+  {
     label: 'Settings',
     icon: Settings,
     href: '/customer/settings',
   },
-  
 ]
 
 export default function DashboardLayout({ children, user }: DashboardLayoutProps) {

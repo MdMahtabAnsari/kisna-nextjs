@@ -24,14 +24,14 @@ export default function CustomerTransactionsContent() {
   // }
 
   return (
-      <div className="space-y-6">
-        {/* Page Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900">Transaction History</h1>
-            <p className="text-gray-600">View and manage all your card transactions</p>
-          </div>
-          {/* <div className="flex items-center space-x-3">
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">Transaction History</h1>
+          <p className="text-gray-600">View and manage all your card transactions</p>
+        </div>
+        {/* <div className="flex items-center space-x-3">
             <Button variant="outline" onClick={exportTransactions}>
               <Download className="h-4 w-4 mr-2" />
               Export
@@ -40,14 +40,14 @@ export default function CustomerTransactionsContent() {
               Back to Dashboard
             </Button>
           </div> */}
-        </div>
-
-        {/* Stats Cards */}
-       <Stats/>
-
-        <TransectionTable/>
-        
       </div>
+
+      {/* Stats Cards */}
+      <Stats />
+
+      <TransectionTable />
+
+    </div>
   )
 }
 

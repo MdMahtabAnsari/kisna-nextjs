@@ -1,10 +1,12 @@
 import { OrderTable } from "@/components/orders/order-table";
+import { Stats } from "@/components/orders/stats";
 
 export default function Page() {
     return (
-        <div className="container mx-auto p-4">
-            <h1 className="text-2xl font-bold mb-4">My Orders</h1>
+        <div className="space-y-6">
+            <Stats />
             <OrderTable />
+
         </div>
     );
 }
