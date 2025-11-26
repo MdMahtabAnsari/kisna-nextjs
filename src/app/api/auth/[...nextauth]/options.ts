@@ -1,7 +1,7 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db/prisma";
-import { Role,UserStatus } from "../../../../../generated/prisma";
+import { Role,UserStatus } from "@/generated/prisma/client";
 import bcrypt from 'bcryptjs'
 import EmailProvider from "next-auth/providers/email";
 import { sendEmail } from "@/lib/mail";

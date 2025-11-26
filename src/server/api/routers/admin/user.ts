@@ -8,13 +8,14 @@ import * as React from "react";
 import { render } from "@react-email/components";
 import { sendEmail } from "@/lib/mail";
 import { hash } from "bcryptjs";
-import { DocumentType } from "../../../../../generated/prisma";
+import { DocumentType } from "@/generated/prisma/client";
 import { id } from "@/lib/schema/common";
 import { startOfMonth, subMonths, endOfMonth } from 'date-fns'
 import {
     router,
     adminProcedure
 } from "@/server/api/trpc";
+import {prisma} from "@/lib/db/prisma";
 
 
 
@@ -23,7 +24,6 @@ export const userRouter = router({
         const { identifier, role, status, page, limit } = input;
         const pageInt = page ? parseInt(page) : 1;
         const limitInt = limit ? parseInt(limit) : 10;
-        const prisma = ctx.prisma;
         try {
             const totalUsers = await prisma.user.count({
                 where: {
@@ -146,7 +146,6 @@ export const userRouter = router({
         }
     }),
     createUser: adminProcedure.input(createUserSchema).mutation(async ({ input, ctx }) => {
-        const prisma = ctx.prisma;
         const { user, documents } = input;
         try {
             const hashedPassword = await hash(user.password, 10);
@@ -196,8 +195,7 @@ export const userRouter = router({
             throw new Error(message);
         }
     }),
-    unblockUser: adminProcedure.input(id).mutation(async ({ input, ctx }) => {
-        const prisma = ctx.prisma;
+    unblockUser: adminProcedure.input(id).mutation(async ({ input,ctx }) => {
         try {
             const isUserExists = await prisma.user.findUnique({ where: { id: input } });
             if (!isUserExists) {
@@ -229,8 +227,7 @@ export const userRouter = router({
             throw new Error(message);
         }
     }),
-    getUserStaticsForMonth: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    getUserStaticsForMonth: adminProcedure.query(async () => {
         try {
             const now = new Date();
             const thisMonthStart = startOfMonth(now);
@@ -263,8 +260,7 @@ export const userRouter = router({
             throw new Error(message);
         }
     }),
-    blockUser: adminProcedure.input(id).mutation(async ({ input, ctx }) => {
-        const prisma = ctx.prisma;
+    blockUser: adminProcedure.input(id).mutation(async ({ input,ctx }) => {
         try {
             const isUserExists = await prisma.user.findUnique({ where: { id: input } });
             if (!isUserExists) {
@@ -304,7 +300,6 @@ export const userRouter = router({
         }
     }),
     approveUser: adminProcedure.input(id).mutation(async ({ input, ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const isUserExists = await prisma.user.findUnique({ where: { id: input } });
             if (!isUserExists) {

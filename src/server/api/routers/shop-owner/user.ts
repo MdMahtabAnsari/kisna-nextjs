@@ -9,12 +9,12 @@ import * as React from "react";
 import { render } from "@react-email/components";
 import { sendEmail } from "@/lib/mail";
 import { WelcomeEmail } from '../../../../../emails/welcome-email';
+import {prisma} from "@/lib/db/prisma";
 
 export const userRouter = router({
     createUser: shopOwnerProcedure
         .input(createUserSchema)
         .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             const { user, documents } = input;
             try {
                 const hashedPassword = await hash(user.password, 10);

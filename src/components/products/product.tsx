@@ -1,8 +1,5 @@
 "use client";
 import { ProductMediaComponent } from "@/components/media/product-media";
-import { ProductWithMediaAndPickupAddress } from "@/lib/schema/api-response/user/product";
-import { useQuery } from "@tanstack/react-query";
-import { getUserProductById } from "@/lib/api/user/product";
 import { Description } from "./description";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +21,9 @@ import {
     Trash
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
+import {api} from "@/trpc/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface ProductProps {
     productId: string;
@@ -31,11 +31,8 @@ interface ProductProps {
 }
 
 export const Product = ({ productId, userId }: ProductProps) => {
-    const { data, isPending, isError } = useQuery({
-        queryKey: ["user-product", productId],
-        queryFn: () => getUserProductById(productId),
-    });
-
+    const { data, isPending, isError } = api.user.product.getProductById.useQuery(productId);
+    const router = useRouter();
 
     const formatPhoneNumber = (phone: string) => {
         return phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3');
@@ -70,7 +67,7 @@ export const Product = ({ productId, userId }: ProductProps) => {
     }
 
     // Error State
-    if (isError || data?.status === "error" || !data?.data) {
+    if (isError) {
         return (
             <div className="max-w-7xl mx-auto p-4 lg:p-6">
                 <Card className="border-red-200 bg-red-50">
@@ -80,7 +77,7 @@ export const Product = ({ productId, userId }: ProductProps) => {
                         </div>
                         <h3 className="text-2xl font-bold text-red-900 mb-3">Product Not Found</h3>
                         <p className="text-red-700 mb-6">We couldn&apos;t load this product. It may have been removed or doesn&apos;t exist.</p>
-                        <Button onClick={() => window.history.back()} className="bg-red-600 hover:bg-red-700">
+                        <Button onClick={() => router.back()} className="bg-red-600 hover:bg-red-700">
                             Go Back
                         </Button>
                     </CardContent>
@@ -89,16 +86,14 @@ export const Product = ({ productId, userId }: ProductProps) => {
         );
     }
 
-    const product = data.data as ProductWithMediaAndPickupAddress;
-
     return (
         <div className="max-w-7xl mx-auto p-4 lg:p-6">
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
                 {/* Media Section */}
                 <div className="space-y-6">
-                    {product.media && product.media.length > 0 && (
-                        <ProductMediaComponent media={product.media} />
+                    {data.media && data.media.length > 0 && (
+                        <ProductMediaComponent media={data.media} />
                     )}
 
                 </div>
@@ -109,21 +104,21 @@ export const Product = ({ productId, userId }: ProductProps) => {
                     <div className="space-y-4">
                         <div className="space-y-3">
                             <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
-                                {product.name}
+                                {data.name}
                             </h1>
 
                             {/* Status and Rating */}
                             <div className="flex flex-wrap items-center gap-3">
                                 <Badge
-                                    variant={product.isActive ? "default" : "destructive"}
+                                    variant={data.isActive ? "default" : "destructive"}
                                     className={cn(
                                         "px-3 py-1.5 font-medium",
-                                        product.isActive
+                                        data.isActive
                                             ? "bg-green-100 text-green-700 hover:bg-green-200"
                                             : "bg-red-100 text-red-700"
                                     )}
                                 >
-                                    {product.isActive ? (
+                                    {data.isActive ? (
                                         <><Check className="w-3 h-3 mr-1" /> Active</>
                                     ) : (
                                         "Inactive"
@@ -138,7 +133,7 @@ export const Product = ({ productId, userId }: ProductProps) => {
                             <div className="space-y-4">
                                 <div className="flex items-baseline gap-4">
                                     <span className="text-4xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
-                                        ₹{parseFloat(product.price.toString()).toFixed(2)}
+                                        ₹{data.price.toFixed(2)}
                                     </span>
                                 </div>
 
@@ -147,16 +142,16 @@ export const Product = ({ productId, userId }: ProductProps) => {
                                     <div className="flex items-center gap-2">
                                         <div className={cn(
                                             "w-3 h-3 rounded-full",
-                                            product.quantity > 0 ? "bg-green-500 animate-pulse" : "bg-red-500"
+                                            data.quantity > 0 ? "bg-green-500 animate-pulse" : "bg-red-500"
                                         )} />
                                         <span className="font-semibold text-gray-900">
-                                            {product.quantity > 0 ? "In Stock" : "Out of Stock"}
+                                            {data.quantity > 0 ? "In Stock" : "Out of Stock"}
                                         </span>
                                     </div>
                                     <Separator orientation="vertical" className="h-4" />
                                     <div className="flex items-center gap-1 text-gray-600">
                                         <Package className="w-4 h-4" />
-                                        <span className="font-medium">{product.quantity} units available</span>
+                                        <span className="font-medium">{data.quantity} units available</span>
                                     </div>
                                 </div>
                             </div>
@@ -164,33 +159,39 @@ export const Product = ({ productId, userId }: ProductProps) => {
 
                         {/* Action Buttons */}
                         {
-                            userId !== product.userId && (
+                            userId !== data.userId && (
+                                <Link href={`/admin/products/${data.id}/buy`} className="flex items-center gap-2 border-2 w-full">
                                 <Button
                                     variant="outline"
-                                    className="flex items-center gap-2 border-2 w-full"
-                                    disabled={product.quantity === 0}
+                                    className="w-full cursor-pointer"
+                                    disabled={data.quantity === 0}
                                 >
                                     <TrendingUp className="w-5 h-5" />
                                     Buy Now
                                 </Button>
+                                </Link>
                             )}
                             {
-                                userId === product.userId && (
+                                userId === data.userId && (
                                     <div className="grid grid-cols-2 gap-4 lg:grid lg:grid-cols-2">
+                                        <Link href={`/customer/products/${data.id}/edit`} className="flex items-center gap-2 border-2">
                                         <Button
                                             variant="outline"
-                                            className="flex items-center gap-2 border-2 cursor-pointer"
+                                            className="w-full cursor-pointer"
                                         >
                                             <FilePenLine className="w-5 h-5" />
                                             Edit Product
                                         </Button>
+                                        </Link>
+                                        <Link href={`/customer/products/${data.id}/delete`} className="flex items-center gap-2 border-2">
                                         <Button
                                             variant="destructive"
-                                            className="flex items-center gap-2 border-2 cursor-pointer"
+                                            className="w-full cursor-pointer"
                                         >
                                             <Trash className="w-5 h-5" />
                                             Delete Product
                                         </Button>
+                                        </Link>
                                     </div>
                                 )
                             }
@@ -198,10 +199,10 @@ export const Product = ({ productId, userId }: ProductProps) => {
                     </div>
                     <Separator />
                     {/* Negotiation Section */}
-                    <Negociation isOwner={userId === product.userId} productId={product.id} />
+                    <Negociation isOwner={userId === data.userId} productId={data.id} />
                     {/* Negociation Button */}
                     {
-                        userId !== product.userId && (
+                        userId !== data.userId && (
                             <Button
                                 variant="outline"
                                 className="flex items-center gap-2 border-2 w-full"
@@ -223,7 +224,7 @@ export const Product = ({ productId, userId }: ProductProps) => {
                         </CardHeader>
                         <CardContent>
                             <Description
-                                htmlString={product.description}
+                                htmlString={data.description}
                                 className="prose prose-sm max-w-none text-gray-700 leading-relaxed"
                             />
                         </CardContent>
@@ -243,11 +244,11 @@ export const Product = ({ productId, userId }: ProductProps) => {
                                     <MapPin className="w-5 h-5 text-gray-400 mt-0.5" />
                                     <div className="space-y-1">
                                         <p className="font-semibold text-gray-900">
-                                            {product.pickupAddress.city}, {product.pickupAddress.state}
+                                            {data.pickupAddress.city}, {data.pickupAddress.state}
                                         </p>
-                                        <p className="text-gray-600">{product.pickupAddress.address}</p>
+                                        <p className="text-gray-600">{data.pickupAddress.address}</p>
                                         <p className="text-sm text-gray-500">
-                                            {product.pickupAddress.zipCode}, {product.pickupAddress.country}
+                                            {data.pickupAddress.zipCode}, {data.pickupAddress.country}
                                         </p>
                                     </div>
                                 </div>
@@ -257,17 +258,17 @@ export const Product = ({ productId, userId }: ProductProps) => {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                     <div className="flex items-center gap-2">
                                         <Phone className="w-4 h-4 text-gray-400" />
-                                        <span className="text-sm font-medium">{formatPhoneNumber(product.pickupAddress.phone)}</span>
+                                        <span className="text-sm font-medium">{formatPhoneNumber(data.pickupAddress.phone)}</span>
                                     </div>
-                                    {product.pickupAddress.alternatePhone && (
+                                    {data.pickupAddress.alternatePhone && (
                                         <div className="flex items-center gap-2">
                                             <Phone className="w-4 h-4 text-gray-400" />
-                                            <span className="text-sm text-gray-600">{formatPhoneNumber(product.pickupAddress.alternatePhone)}</span>
+                                            <span className="text-sm text-gray-600">{formatPhoneNumber(data.pickupAddress.alternatePhone)}</span>
                                         </div>
                                     )}
                                 </div>
 
-                                {product.pickupAddress.isDefault && (
+                                {data.pickupAddress.isDefault && (
                                     <Badge variant="secondary" className="w-fit">
                                         Default Address
                                     </Badge>
@@ -282,12 +283,12 @@ export const Product = ({ productId, userId }: ProductProps) => {
                             <div className="flex items-center justify-between text-sm">
                                 <div className="flex items-center gap-2 text-gray-600">
                                     <Clock className="w-4 h-4" />
-                                    <span>Listed {formatDistanceToNow(new Date(product.createdAt), { addSuffix: true })}</span>
+                                    <span>Listed {formatDistanceToNow(data.createdAt, { addSuffix: true })}</span>
                                 </div>
-                                {product.updatedAt !== product.createdAt && (
+                                {data.updatedAt !== data.createdAt && (
                                     <div className="flex items-center gap-2 text-gray-600">
                                         <Calendar className="w-4 h-4" />
-                                        <span>Updated {formatDistanceToNow(new Date(product.updatedAt), { addSuffix: true })}</span>
+                                        <span>Updated {formatDistanceToNow(data.updatedAt, { addSuffix: true })}</span>
                                     </div>
                                 )}
                             </div>

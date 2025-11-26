@@ -1,5 +1,5 @@
 import {z} from 'zod/v4';
-import { ProductMedia, PickupAddress,User,NegotiationStatus } from '../../../../../generated/prisma';
+import { ProductMedia, PickupAddress,User,NegotiationStatus } from '@/generated/prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import { paginationSchema } from '../../page';
 

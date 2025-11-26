@@ -1,6 +1,6 @@
 import {z} from "zod/v4";
-import { OrderStatus,ProductSnapshot} from "../../../../../generated/prisma";
-import { Decimal } from "../../../../../generated/prisma/runtime/library";
+import { OrderStatus,ProductSnapshot} from "@/generated/prisma/client";
+import { Decimal } from "@/generated/prisma/internal/prismaNamespace";
 import { paginationSchema } from "../../page";
 import { productSchema } from "./product";
 

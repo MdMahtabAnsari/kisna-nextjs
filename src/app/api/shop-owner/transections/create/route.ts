@@ -4,7 +4,7 @@ import { ApiResponseSchema } from "@/lib/schema/api-response/api-response";
 import { getToken } from "next-auth/jwt"
 import { createTransection } from "@/lib/schema/shop-owner/transection";
 import { fromError } from "zod-validation-error";
-import { LogType, EntityType, TransactionStatus } from "../../../../../../generated/prisma";
+import { LogType, EntityType, TransactionStatus } from "@/generated/prisma/client";
 import {TransactionReceiptEmail} from '../../../../../../emails/transection';
 import { render } from "@react-email/components";
 import { sendEmail } from "@/lib/mail";

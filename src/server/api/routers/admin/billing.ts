@@ -7,13 +7,12 @@ import { startOfDay, endOfDay, subDays, startOfToday, startOfMonth, endOfMonth }
 import { PaginationSchema, pageLimitSchema } from "@/lib/schema/page";
 import { cardNo } from "@/lib/schema/card";
 import { inferRouterOutputs } from "@trpc/server";
-
+import {prisma} from "@/lib/db/prisma";
 
 export const billingRouter = router({
     getCardActivities: adminProcedure
         .input(rechargeAndTransectionFilter)
-        .query(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { cardNo, days, activity, page, limit } = input;
             try {
                 const now = new Date();
@@ -136,8 +135,7 @@ export const billingRouter = router({
         }),
     getCardInformation: adminProcedure
         .input(cardNo)
-        .query(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input}) => {
             try {
                 const card = await prisma.card.findUnique({
                     where: {
@@ -203,8 +201,7 @@ export const billingRouter = router({
 
             }
         }),
-    getCardStatistics: adminProcedure.input(cardNo).query(async ({ input, ctx }) => {
-        const prisma = ctx.prisma;
+    getCardStatistics: adminProcedure.input(cardNo).query(async ({ input}) => {
         try {
             const card = await prisma.card.findUnique({
                 where: {
@@ -250,8 +247,7 @@ export const billingRouter = router({
     }),
     getShopPerformance: adminProcedure
         .input(pageLimitSchema)
-        .query(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input}) => {
             const { page, limit } = input;
             try {
                 const shopCount = await prisma.shop.count();
@@ -348,8 +344,7 @@ export const billingRouter = router({
         }),
     filteredTransactions: adminProcedure
         .input(billingFilter)
-        .query(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { identifier, page, limit, shopId, days } = input;
             try {
                 const now = new Date();

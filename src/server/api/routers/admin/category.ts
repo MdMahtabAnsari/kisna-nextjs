@@ -2,11 +2,10 @@ import {
     router,
     adminProcedure
 } from "@/server/api/trpc";
-
+import {prisma} from "@/lib/db/prisma";
 
 export const categoryRouter = router({
-    getCategoriesIdAndName: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    getCategoriesIdAndName: adminProcedure.query(async () => {
         try {
             const categories = await prisma.shopCategory.findMany({
                 select: {

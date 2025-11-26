@@ -7,15 +7,15 @@ import { TransactionReceiptEmail } from '../../../../../emails/transection';
 import { render } from "@react-email/components";
 import { sendEmail } from "@/lib/mail";
 import * as React from "react";
-import { LogType, EntityType, TransactionStatus } from "../../../../../generated/prisma";
+import { LogType, EntityType, TransactionStatus } from "@/generated/prisma/client";
 import { createTransection } from "@/lib/schema/shop-owner/transection";
 import { PaginationSchema } from "@/lib/schema/page";
 import { transectionFilter } from "@/lib/schema/transection";
 import { inferRouterOutputs } from "@trpc/server";
+import {prisma} from "@/lib/db/prisma";
 
 export const transactionRouter = router({
     getAverageTransactionAmount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalAmount = await prisma.transaction.aggregate({
                 where: {
@@ -38,7 +38,6 @@ export const transactionRouter = router({
         }
     }),
     getSales: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalAmount = await prisma.transaction.aggregate({
                 where: {
@@ -61,7 +60,6 @@ export const transactionRouter = router({
         }
     }),
     getTotalTransactionAmount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalAmount = await prisma.transaction.aggregate({
                 where: {
@@ -82,7 +80,6 @@ export const transactionRouter = router({
         }
     }),
     getTodayTransactionCount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const now = new Date();
             const todayStart = startOfToday();
@@ -107,7 +104,6 @@ export const transactionRouter = router({
         }
     }),
     getTotalTransactionCount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalTransections = await prisma.transaction.count({
                 where: {
@@ -127,7 +123,6 @@ export const transactionRouter = router({
     createTransaction: shopOwnerProcedure
         .input(createTransection)
         .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             const { cart, cardNo } = input;
             try {
                 const card = await prisma.card.findUnique({
@@ -276,7 +271,6 @@ export const transactionRouter = router({
     filteredTransactions: shopOwnerProcedure
         .input(transectionFilter)
         .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             const { identifier, page, limit, status, days } = input;
             try {
                 const pageInt = parseInt(page) || 1;

@@ -3,10 +3,10 @@ import {
     adminProcedure
 } from "@/server/api/trpc";
 import { startOfToday, endOfDay } from 'date-fns'
+import {prisma} from "@/lib/db/prisma";
 
 export const registrationRouter = router({
-    getTodayRegistrations: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    getTodayRegistrations: adminProcedure.query(async () => {
         try {
             const now = new Date();
             const todayStart = startOfToday();

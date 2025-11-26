@@ -1,5 +1,4 @@
 'use client';
-import { ProductWithMediaAndPickupAddress } from "@/lib/schema/api-response/user/product";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Package, Calendar, Eye, ShoppingCart, ExternalLink } from "lucide-react";
@@ -7,9 +6,10 @@ import { cn } from "@/lib/utils";
 import { MediaCarousel } from "@/components/media/media-crousel";
 import { formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { ProductRouterOutputs } from "@/server/api/routers/user/product";
 
 export interface ProductCardProps {
-    product: ProductWithMediaAndPickupAddress;
+    product: ProductRouterOutputs['filteredProducts']['products'][number];
     className?: string;
     isOwner?: boolean;
     onView?: (productId: string) => void;

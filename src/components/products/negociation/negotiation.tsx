@@ -1,9 +1,9 @@
-import { NegotiationWithUserAndPagination } from "@/lib/schema/api-response/user/product";
-import { getProductNegotiations, acceptNegotiation, rejectNegotiation } from "@/lib/api/user/product";
-import { useQuery, useMutation } from "@tanstack/react-query";
+"use client";
 import { useState } from "react";
 import { NegotiationCard, NegotiationCardSkeleton } from "./negociation-card";
 import { PaginationComponent } from "@/components/page/pagination";
+import {api} from "@/trpc/react";
+import {toast} from "sonner";
 
 export interface NegotiationProps {
     isOwner: boolean;
@@ -14,35 +14,37 @@ export const Negociation = ({ isOwner, productId }: NegotiationProps) => {
     const [page, setPage] = useState<string>('1');
     const [limit,] = useState<string>('10'); // Increased for better grid layout
 
-    const { data, isPending, isError } = useQuery({
-        queryKey: ["product-negotiations", productId, page, limit],
-        queryFn: () => getProductNegotiations({ productId, page, limit }),
+    const { data, isPending, isError, error } = api.user.negotiation.getNegotiationsByProductId.useQuery({
+        productId,
+        page: page,
+        limit: limit,
+    },{
         enabled: !!productId,
     });
-    const acceptMutation = useMutation({
-        mutationKey: ["accept-negotiation", productId, page, limit],
-        mutationFn: (negotiationId: string) => acceptNegotiation(negotiationId),
-        onSuccess: (data, variables,result, context) => {
-            if (data.status === "success") {
-                context.client.invalidateQueries({ queryKey: ["product-negotiations", productId, page, limit] });
-                return data.data;
-            }
-            return null;
-        },
-    });
 
-    const rejectMutation = useMutation({
-        mutationKey: ["reject-negotiation", productId, page, limit],
-        mutationFn: (negotiationId: string) => rejectNegotiation(negotiationId),
-        onSuccess: (data, negotiationId, result, context) => {
-            if (data.status === "success") {
-                context.client.invalidateQueries({ queryKey: ["product-negotiations", productId, page, limit] });
-                return data.data;
+    const acceptMutation = api.user.negotiation.acceptNegotiation.useMutation();
+    const rejectMutation = api.user.negotiation.rejectNegotiation.useMutation();
+    const handleAccept = (id: string) => {
+        toast.promise(
+            acceptMutation.mutateAsync(id),
+            {
+                loading: 'Accepting negotiation...',
+                success: 'Negotiation accepted!',
+                error: (err) => `Error: ${err.message}`,
             }
-            return null;
-        },
+        );
+    }
 
-    });
+    const handleReject = (id: string) => {
+        toast.promise(
+            rejectMutation.mutateAsync(id),
+            {
+                loading: 'Rejecting negotiation...',
+                success: 'Negotiation rejected!',
+                error: (err) => `Error: ${err.message}`,
+            }
+        );
+    }
 
     // Loading State
     if (isPending) {
@@ -55,34 +57,27 @@ export const Negociation = ({ isOwner, productId }: NegotiationProps) => {
         );
     }
     // Error State
-    if (isError || data.status !== "success") {
-        return <div>Error loading negotiations.</div>;
+    if (isError) {
+        return <div>Error loading negotiations:{error.message}</div>;
     }
-    if (data.data.length === 0) {
+    if (data.negotiations.length === 0) {
         return <div>No negotiations found.</div>;
     }
 
-    const negotiations = data.data as NegotiationWithUserAndPagination;
-
     return (
         <div className="space-y-4">
-            {negotiations.negotiations.map((negotiation) => (
+            {data.negotiations.map((negotiation) => (
                 <NegotiationCard
                     key={negotiation.id}
                     negotiation={negotiation}
                     isOwner={isOwner}
-                    onAccept={(id) => acceptMutation.mutate(id)}
-                    onReject={(id) => rejectMutation.mutate(id)}
+                    onAccept={handleAccept}
+                    onReject={handleReject}
                 />
             ))}
-            {negotiations.pagination.totalPages > 1 && (
+            {data.pagination.totalPages > 1 && (
                 <PaginationComponent
-                    pageDetails={{
-                        currentPage: negotiations.pagination.currentPage,
-                        limit: negotiations.pagination.limit,
-                        totalPages: negotiations.pagination.totalPages,
-                        totalItems: negotiations.pagination.totalItems,
-                    }}
+                    pageDetails={data.pagination}
                     onPageChange={(page) => setPage(page.toString())}
                 />
             )}

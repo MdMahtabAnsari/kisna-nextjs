@@ -2,10 +2,10 @@ import {
     router,
     shopOwnerProcedure
 } from "@/server/api/trpc";
+import {prisma} from "@/lib/db/prisma";
 
 export const shopRouter = router({
     getShopStatus: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const shop = await prisma.shop.findFirst({
                 where: {

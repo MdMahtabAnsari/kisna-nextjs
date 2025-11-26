@@ -4,14 +4,13 @@ import {
 } from "@/server/api/trpc";
 
 import { identifierObj } from "@/lib/schema/user";
-
+import {prisma} from "@/lib/db/prisma";
 
 export const userRouter = router({
 
     isAvailable: adminOrShopOwnerProcedure
         .input(identifierObj)
-        .query(async ({ input,ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { email, phone, aadhaarNumber, userId } = input;
             try{
             const user = await prisma.user.findFirst({

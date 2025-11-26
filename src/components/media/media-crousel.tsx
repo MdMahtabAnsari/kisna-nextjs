@@ -6,14 +6,13 @@ import {
     CarouselPrevious,
 } from "@/components/ui/carousel"
 import { cn } from "@/lib/utils"
-import { CldImage } from 'next-cloudinary';
-import { CldVideoPlayer } from 'next-cloudinary';
 import 'next-cloudinary/dist/cld-video-player.css';
-import { ProductMedia } from "../../../generated/prisma";
-import { ImageZoom } from '@/components/ui/shadcn-io/image-zoom';
+import { ProductMedia } from "@/generated/prisma/client";
 import { Card, CardContent } from "@/components/ui/card"
 import Autoplay from "embla-carousel-autoplay"
 import { useRef } from "react";
+import { AspectRatio } from "@/components/ui/aspect-ratio";
+import { Media } from "@/components/media/media";
 
 export interface MediaCarouselProps {
     media: ProductMedia[];
@@ -41,25 +40,13 @@ export const MediaCarousel = ({ media, className }: MediaCarouselProps) => {
                         <div className="p-1">
                             <Card className="border-none shadow-none">
                                 <CardContent className="flex aspect-square items-center justify-center p-6">
-                                    {item.type === 'IMAGE' ? (
-                                        <ImageZoom>
-                                            <CldImage
-                                                src={item.url}
-                                                alt={`Product Image ${index + 1}`}
-                                                width={500}
-                                                height={500}
-                                                className={cn("h-32 w-auto object-contain", className)}
-                                                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                                                priority={index === 0} // Prioritize the first image
-                                            />
-                                        </ImageZoom>
-                                    ) : (
-                                        <CldVideoPlayer
-                                            src={item.url}
-                                            controls
-                                            className={cn("h-32 w-auto object-contain", className)}
-                                        />
-                                    )}
+                                    <AspectRatio ratio={1 / 1} className="w-full h-full">
+                                    <Media
+                                        url={item.url}
+                                        type={item.type}
+                                        key={item.id}
+                                    />
+                                    </AspectRatio>
                                 </CardContent>
                             </Card>
                         </div>

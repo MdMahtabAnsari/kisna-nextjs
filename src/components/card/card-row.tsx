@@ -3,7 +3,7 @@
 import { TableCell, TableRow } from '@/components/ui/table'
 import { CardRouterOutputs } from '@/server/api/routers/admin/card'
 import { Badge } from '@/components/ui/badge'
-import { CardType } from '../../../generated/prisma'
+import { CardType } from '@/generated/prisma/client'
 import { getStatusBadge } from '@/components/recharge/recharge-row'
 
 interface CardRowProps {

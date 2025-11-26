@@ -1,7 +1,7 @@
 'use client';
 import { TableRow, TableCell } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { Role,UserStatus } from "../../../generated/prisma";
+import { Role,UserStatus } from "@/generated/prisma/client";
 import { Badge } from "@/components/ui/badge";
 import { Loader2 } from "lucide-react";
 import { UserRouterOutputs } from "@/server/api/routers/admin/user";

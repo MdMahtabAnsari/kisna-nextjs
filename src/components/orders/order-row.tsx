@@ -1,21 +1,21 @@
 "use client"
 import { TableCell, TableRow } from '@/components/ui/table'
-import { OrderWithStatusAndProduct } from '@/lib/schema/api-response/user/orders'
 import { Badge } from '@/components/ui/badge'
 import { format } from 'date-fns'
 import { Button } from '@/components/ui/button'
 import { Eye, Package } from 'lucide-react'
-import { Decimal } from '../../../generated/prisma/runtime/library'
+import { Decimal } from '@/generated/prisma/runtime/client'
+import { OrderRouterOutputs } from '@/server/api/routers/user/order'
 
 interface OrderRowProps {
-    order: OrderWithStatusAndProduct;
+    order: OrderRouterOutputs['filteredOrders']['orders'][number];
     onViewDetails?: (orderId: string) => void;
 }
 
 export const OrderRow: React.FC<OrderRowProps> = ({ order, onViewDetails }) => {
     // Get current status
     const currentStatus = order.statuses.find(status => status.isCurrent);
-    
+
     const getStatusColor = (statusName: string) => {
         const colors: Record<string, string> = {
             PENDING: 'bg-yellow-100 text-yellow-800 border-yellow-200',
@@ -49,7 +49,7 @@ export const OrderRow: React.FC<OrderRowProps> = ({ order, onViewDetails }) => {
             {/* Product */}
             <TableCell>
                 <div className="flex flex-col">
-                    <span className="font-medium text-sm">{order.product.name}</span>
+                    <span className="font-medium text-sm">{order.productSnapshot.name}</span>
                     <span className="text-xs text-gray-500">ID: {order.product.id}</span>
                 </div>
             </TableCell>

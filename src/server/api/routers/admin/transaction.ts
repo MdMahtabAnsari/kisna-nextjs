@@ -7,12 +7,12 @@ import { startOfDay, endOfDay, subDays, startOfToday, startOfMonth, subMonths, e
 import { transectionFilter } from "@/lib/schema/transection";
 import { PaginationSchema } from "@/lib/schema/page";
 import { inferRouterOutputs } from "@trpc/server";
+import {prisma} from "@/lib/db/prisma";
 
 export const transactionRouter = router({
     getAverageTransactionAmountStatisticsByShopId: adminProcedure
         .input(id)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             try {
                 const now = new Date();
                 const todayStart = startOfDay(now);
@@ -68,8 +68,7 @@ export const transactionRouter = router({
             }
         }),
     getAverageTransactionAmountStatistics: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const now = new Date();
                 const todayStart = startOfDay(now);
@@ -119,8 +118,7 @@ export const transactionRouter = router({
             }
         }),
     getTransactionAmount: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const totalAmount = await prisma.transaction.aggregate({
                     _sum: {
@@ -136,8 +134,7 @@ export const transactionRouter = router({
             }
         }),
     getCompletedTransactionCount: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const totalTransactions = await prisma.transaction.count({
                     where: {
@@ -153,8 +150,7 @@ export const transactionRouter = router({
             }
         }),
     getTodayTransactionCount: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const now = new Date();
                 const todayStart = startOfToday();
@@ -177,8 +173,7 @@ export const transactionRouter = router({
         }),
     getTransactionCountStatisticsByShopId: adminProcedure
         .input(id)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             try {
                 const now = new Date();
                 const todayStart = startOfDay(now);
@@ -219,8 +214,7 @@ export const transactionRouter = router({
             }
         }),
     getTransactionCountStatistics: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const now = new Date();
                 const todayStart = startOfDay(now);
@@ -258,8 +252,7 @@ export const transactionRouter = router({
         }),
 
     getTotalTransactionCount: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const totalTransactions = await prisma.transaction.count();
                 return {
@@ -271,8 +264,7 @@ export const transactionRouter = router({
             }
         }),
     getUniqueUserTransactionCountByShopId: adminProcedure.input(id)
-        .query(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             try {
                 const totalUniqueUsers = await prisma.transaction.findMany({
                     where: {
@@ -335,8 +327,7 @@ export const transactionRouter = router({
         .input(
             transectionFilter
         )
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { identifier, page, limit, status, days, shopId } = input;
             const pageInt = page ? parseInt(page) : 1;
             const limitInt = limit ? parseInt(limit) : 10;
@@ -525,8 +516,7 @@ export const transactionRouter = router({
 
     getRevenueAmountStatisticsByShopId: adminProcedure
         .input(id)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             try {
                 const now = new Date();
                 const todayStart = startOfDay(now);
@@ -584,8 +574,7 @@ export const transactionRouter = router({
             }
         }),
     getRevenueAmountStatistics: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const now = new Date();
                 const todayStart = startOfDay(now);
@@ -640,8 +629,7 @@ export const transactionRouter = router({
             }
         }),
     getMonthlyRevenueAmountStatistics: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const now = new Date();
                 const thisMonthStart = startOfMonth(now);
@@ -697,8 +685,7 @@ export const transactionRouter = router({
             }
         }),
     getTodayRevenueAmount: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const now = new Date();
                 const todayStart = startOfToday();

@@ -11,12 +11,12 @@ import { render } from "@react-email/components";
 import { sendEmail } from "@/lib/mail";
 import * as React from "react";
 import { PaginationSchema } from "@/lib/schema/page";
+import {prisma} from "@/lib/db/prisma";
 
 export const cardRouter = router({
     getFilteredCardsCount: shopOwnerProcedure
         .input(cardStatusFilter)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input,ctx }) => {
             const { status } = input;
             try {
                 const totalCards = await prisma.card.count({
@@ -36,7 +36,6 @@ export const cardRouter = router({
     createCard: shopOwnerProcedure
         .input(createCardSchemaShopOwner)
         .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             const { userId, points, type, cardNo } = input;
             try {
                 const isShopExists = await prisma.shop.findUnique({
@@ -146,7 +145,6 @@ export const cardRouter = router({
         }),
     getDummyCards: shopOwnerProcedure
         .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
             try {
                 const cards = await prisma.card.findMany({
                     where: {
@@ -169,7 +167,6 @@ export const cardRouter = router({
     filteredCards: shopOwnerProcedure
         .input(cardFilter)
         .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             const { identifier, status, page, limit } = input;
             try {
                 const pageInt = parseInt(page) || 1;
@@ -294,7 +291,6 @@ export const cardRouter = router({
     getCardInformation: shopOwnerProcedure
         .input(cardNo)
         .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             try {
                 const card = await prisma.card.findUnique({
                     where: {

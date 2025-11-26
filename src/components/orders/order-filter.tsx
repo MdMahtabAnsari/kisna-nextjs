@@ -1,6 +1,6 @@
 import { FilterCard } from '@/components/recharge/filter-card'
 import { DayEnum } from '@/lib/schema/day'
-import { OrderStatusName } from '../../../generated/prisma'
+import { OrderStatusName } from '@/generated/prisma/client'
 
 interface Props {
     status: OrderStatusName | 'ALL';

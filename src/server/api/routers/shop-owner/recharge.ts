@@ -6,10 +6,10 @@ import { startOfToday, endOfDay, subDays, startOfDay } from 'date-fns';
 import { razorpay } from "@/lib/payment/razorpay";
 import { createPayment, rechargeFilter } from "@/lib/schema/recharge";
 import { PaginationSchema } from "@/lib/schema/page";
+import {prisma} from "@/lib/db/prisma";
 
 export const rechargeRouter = router({
     getAverageRechargeAmount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalAmount = await prisma.payment.aggregate({
                 where: {
@@ -31,7 +31,6 @@ export const rechargeRouter = router({
         }
     }),
     getTodayRechargeAmount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const now = new Date();
             const todayStart = startOfToday();
@@ -60,7 +59,6 @@ export const rechargeRouter = router({
         }
     }),
     getTotalRechargeAmount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalAmount = await prisma.payment.aggregate({
                 where: {
@@ -82,7 +80,6 @@ export const rechargeRouter = router({
         }
     }),
     getTotalRechargeCount: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalCount = await prisma.payment.count({
                 where: {
@@ -100,7 +97,6 @@ export const rechargeRouter = router({
         }
     }),
     createPayment: shopOwnerProcedure.input(createPayment).mutation(async ({ ctx, input }) => {
-        const prisma = ctx.prisma;
         const { cardNo, amount } = input;
         try {
             const card = await prisma.card.findUnique({
@@ -226,7 +222,6 @@ export const rechargeRouter = router({
         }
     }),
     filteredRecharges: shopOwnerProcedure.input(rechargeFilter).query(async ({ ctx, input }) => {
-        const prisma = ctx.prisma;
         const { identifier, page, limit, status, days } = input;
         try {
             const pageInt = parseInt(page) || 1;
@@ -400,7 +395,6 @@ export const rechargeRouter = router({
         }
     }),
     getTotalPoints: shopOwnerProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalPoints = await prisma.recharge.aggregate({
                 where: {

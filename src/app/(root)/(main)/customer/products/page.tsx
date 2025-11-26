@@ -1,7 +1,7 @@
 import { Products } from "@/components/products/products";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options"; // adjust path as needed
-import { Role } from "../../../../../../generated/prisma";
+import { Role } from "@/generated/prisma/client";
 
 export default async function Page(){
     const session = await getServerSession(authOptions);

@@ -44,3 +44,4 @@ generated
 .env.local
 
 docker/database
+/src/generated/prisma

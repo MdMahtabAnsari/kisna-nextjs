@@ -1,9 +1,8 @@
 import {z} from 'zod/v4';
 import { Content } from '@tiptap/react';
 import { id } from './common';
-import { MediaType } from '../../../generated/prisma';
-import { zfd } from 'zod-form-data';
-import { page, pageLimitSchema } from './page';
+import { MediaType } from '@/generated/prisma/client';
+import { pageLimitSchema } from './page';
 
 export const productMedia = z.object({
     url: z.url(),
@@ -16,21 +15,18 @@ export const createProductSchema = z.object({
     price:z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid price format"),
     quantity: z.string().regex(/^\d+$/, "Quantity must be a valid integer"),
     pickupAddressId:id,
-    media: z.array(z.file().refine((file) => {
-        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'video/mp4'];
-        return file.size <= 20 * 1024 * 1024 && allowedTypes.includes(file.type);
-    }, "File must be an image (jpeg, png, gif) or a video (mp4) and less than 20MB")).min(2, "At least two media files are required").max(5, "You can upload up to 5 media files"),
+    media: z.array(productMedia).min(1, "At least one media item is required").max(10, "A maximum of 10 media items are allowed"),
 });
 
 
 
 export type CreateProductSchema = z.infer<typeof createProductSchema>;
 
-export const createProductServerSideSchema = zfd.formData(
-    createProductSchema.extend({
-        description: zfd.text(),
-    })
-);
+export const createProductServerSideSchema = createProductSchema.omit({
+    description: true,
+}).extend({
+    description: z.string().min(20, "Description is required").max(5000, "Description must be at most 5000 characters"),
+});
 
 export type CreateProductServerSide = z.infer<typeof createProductServerSideSchema>;
 
@@ -47,6 +43,17 @@ export const productFilter = pageLimitSchema.extend({
 
 export type ProductFilter = z.infer<typeof productFilter>;
 
+export const editProductSchema = createProductSchema.partial().extend({
+    id: id,
+});
+
+export type EditProductSchema = z.infer<typeof editProductSchema>;
+
+export const editProductServerSideSchema = createProductServerSideSchema.partial().extend({
+    id: id,
+});
+
+export type EditProductServerSide = z.infer<typeof editProductServerSideSchema>;
 
 
 

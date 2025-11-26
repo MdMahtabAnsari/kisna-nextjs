@@ -1,11 +1,11 @@
 "use client"
 
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { OrderWithStatusAndProduct } from '@/lib/schema/api-response/user/orders'
 import { OrderRow } from './order-row'
+import { OrderRouterOutputs } from '@/server/api/routers/user/order'
 
 interface OrderTableProps {
-    orders: OrderWithStatusAndProduct[];
+    orders: OrderRouterOutputs['filteredOrders']['orders'];
     onViewDetails?: (orderId: string) => void;
 }
 

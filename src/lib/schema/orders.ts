@@ -1,7 +1,7 @@
 import {z} from "zod/v4";
 import { pageLimitSchema } from "./page";
 import { dayEnum } from "./day";
-import { OrderStatusName } from "../../../generated/prisma";
+import { OrderStatusName } from "@/generated/prisma/client";
 
 export const orderFilter = pageLimitSchema.extend({
     indentifier: z.string().optional(),

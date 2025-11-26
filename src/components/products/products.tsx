@@ -1,20 +1,18 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
-import { getUserProducts } from "@/lib/api/user/product";
 import { ProductCard } from "./card/product-card";
-import { ProductWithPagination } from "@/lib/schema/api-response/user/product";
 import { PaginationComponent } from "../page/pagination";
 import { useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
-import { Package, AlertCircle} from "lucide-react";
+import { Package, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { ProductSearch } from "./form/serach";
 import { useDebounceCallback } from "usehooks-ts";
 import { useEffect } from "react";
-import { Role } from "../../../generated/prisma";
+import { Role } from "@/generated/prisma/client";
+import { api } from '@/trpc/react';
 
 interface ProductsProps {
     userId: string;
@@ -34,9 +32,10 @@ export const Products = ({ userId, role }: ProductsProps) => {
         debounceSearch(searchTerm)
     }, [debounceSearch, searchTerm])
 
-    const { data, isPending, isError } = useQuery({
-        queryKey: ["user-products", page, limit, debouncedSearchTerm],
-        queryFn: () => getUserProducts({ page, limit, indentifier: debouncedSearchTerm===''? undefined : debouncedSearchTerm }),
+    const { data, isPending, isError } = api.user.product.filteredProducts.useQuery({
+        page, limit, indentifier: debouncedSearchTerm === '' ? undefined : debouncedSearchTerm
+
+    },{
         enabled: !!userId,
     });
 
@@ -83,7 +82,7 @@ export const Products = ({ userId, role }: ProductsProps) => {
     }
 
     // Error State
-    if (isError || data?.status !== 'success') {
+    if (isError) {
         return (
             <div className="flex flex-col items-center justify-center py-24 space-y-6">
                 <div className="relative">
@@ -110,10 +109,9 @@ export const Products = ({ userId, role }: ProductsProps) => {
         );
     }
 
-    const products = data.data as ProductWithPagination;
 
     // Empty State
-    if (!products?.products || products.products.length === 0) {
+    if ( data.products.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-24 space-y-6">
                 <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center">
@@ -124,13 +122,13 @@ export const Products = ({ userId, role }: ProductsProps) => {
                         No products found
                     </h3>
                     {role === Role.USER ? (
-                    <p className="text-gray-600 max-w-md">
-                        You haven&apos;t created any products yet. Start by adding your first product to get started.
-                    </p>
+                        <p className="text-gray-600 max-w-md">
+                            You haven&apos;t created any products yet. Start by adding your first product to get started.
+                        </p>
                     ) : (
-                    <p className="text-gray-600 max-w-md">
-                        No products match your search criteria. Try adjusting your search or filters to find what you&apos;re looking for.
-                    </p>
+                        <p className="text-gray-600 max-w-md">
+                            No products match your search criteria. Try adjusting your search or filters to find what you&apos;re looking for.
+                        </p>
                     )}
                 </div>
                 {role === Role.USER && (
@@ -157,15 +155,15 @@ export const Products = ({ userId, role }: ProductsProps) => {
                         </p>
                         <div className="flex items-center gap-4 mt-2">
                             <Badge variant="secondary" className="text-xs">
-                                {products.pagination.totalItems} total products
+                                {data.pagination.totalItems} total products
                             </Badge>
                             <Badge variant="outline" className="text-xs">
-                                Page {products.pagination.currentPage} of {products.pagination.totalPages}
+                                Page {data.pagination.currentPage} of {data.pagination.totalPages}
                             </Badge>
                         </div>
                     </div>
                     {role === Role.USER && (
-                        <Button className="flex items-center gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 cursor-pointer" onClick={()=>router.push('/customer/products/new')} >
+                        <Button className="flex items-center gap-2 bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 cursor-pointer" onClick={() => router.push('/customer/products/new')} >
                             <Package className="w-4 h-4" />
                             Add New Product
                         </Button>
@@ -181,7 +179,7 @@ export const Products = ({ userId, role }: ProductsProps) => {
 
             {/* Products Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {products.products.map((product, index) => (
+                {data.products.map((product, index) => (
                     <div
                         key={product.id}
                         className="animate-in slide-in-from-bottom-4 duration-500"
@@ -199,11 +197,11 @@ export const Products = ({ userId, role }: ProductsProps) => {
             </div>
 
             {/* Pagination */}
-            {products?.pagination && products.pagination.totalPages > 1 && (
+            {data.pagination && data.pagination.totalPages > 1 && (
                 <div className="flex justify-center pt-8">
                     <div className="bg-white rounded-xl border shadow-sm p-2">
                         <PaginationComponent
-                            pageDetails={products.pagination}
+                            pageDetails={data.pagination}
                             onPageChange={(newPage) => setPage(newPage.toString())}
                         />
                     </div>
@@ -213,7 +211,7 @@ export const Products = ({ userId, role }: ProductsProps) => {
             {/* Footer Stats */}
             <div className="text-center py-6 border-t border-gray-200">
                 <p className="text-sm text-gray-500">
-                    Showing {products.products.length} of {products.pagination.totalItems} products
+                    Showing {data.products.length} of {data.pagination.totalItems} products
                 </p>
             </div>
         </div>

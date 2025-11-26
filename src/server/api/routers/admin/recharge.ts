@@ -7,12 +7,11 @@ import { razorpay } from "@/lib/payment/razorpay";
 import { createPayment, rechargeFilter } from "@/lib/schema/recharge";
 import { PaginationSchema } from "@/lib/schema/page";
 import { inferRouterOutputs } from "@trpc/server";
-
+import {prisma} from "@/lib/db/prisma";
 
 
 export const rechargeRouter = router({
-    getTotalRechargeAmount: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    getTotalRechargeAmount: adminProcedure.query(async () => {
         try {
             const totalAmount = await prisma.payment.aggregate({
                 where: {
@@ -29,8 +28,7 @@ export const rechargeRouter = router({
         }
     }),
 
-    getTotalRechargeCount: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    getTotalRechargeCount: adminProcedure.query(async () => {
         try {
             const totalRecharge = await prisma.payment.count();
             return { totalRecharge };
@@ -39,8 +37,7 @@ export const rechargeRouter = router({
             throw error;
         }
     }),
-    getTodayRechargeCount: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    getTodayRechargeCount: adminProcedure.query(async () => {
         try {
             const now = new Date();
             const todayStart = startOfToday();
@@ -59,8 +56,7 @@ export const rechargeRouter = router({
             throw error;
         }
     }),
-    createPayment: adminProcedure.input(createPayment).mutation(async ({ ctx, input }) => {
-        const prisma = ctx.prisma;
+    createPayment: adminProcedure.input(createPayment).mutation(async ({ input,ctx }) => {
         const { cardNo, amount } = input;
 
         try {
@@ -176,8 +172,7 @@ export const rechargeRouter = router({
             throw error;
         }
     }),
-    filterRecharges: adminProcedure.input(rechargeFilter).query(async ({ ctx, input }) => {
-        const prisma = ctx.prisma;
+    filterRecharges: adminProcedure.input(rechargeFilter).query(async ({ input }) => {
         const { identifier, page, limit, status, days } = input;
         const pageInt = page ? parseInt(page) : 1;
         const limitInt = limit ? parseInt(limit) : 10;
@@ -348,8 +343,7 @@ export const rechargeRouter = router({
 
         }
     }),
-    totalCompletedRechargesPoints: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    totalCompletedRechargesPoints: adminProcedure.query(async () => {
         try {
             const totalPoints = await prisma.recharge.aggregate({
                 where: {
@@ -367,8 +361,7 @@ export const rechargeRouter = router({
             throw error;
         }
     }),
-    getSuccessRate: adminProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
+    getSuccessRate: adminProcedure.query(async () => {
         try {
             const totalPayments = await prisma.payment.count();
             const successfulPayments = await prisma.payment.count({

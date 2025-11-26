@@ -1,7 +1,7 @@
 "use client"
 
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -14,33 +14,24 @@ import {
     FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { createProductSchema, CreateProductSchema } from "@/lib/schema/product";
+import { createProductSchema, CreateProductSchema, CreateProductServerSide } from "@/lib/schema/product";
 import { MinimalTiptapEditor } from "@/components/ui/minimal-tiptap"
 import {
     Card,
     CardContent,
 } from "@/components/ui/card"
 import { PickupAddressSelect } from "./pickup-address"
-import { Dropzone, DropzoneContent, DropzoneEmptyState } from '@/components/ui/shadcn-io/dropzone';
 import { toast } from "sonner";
-import { ImageZoom } from '@/components/ui/shadcn-io/image-zoom';
-import Image from 'next/image';
-import { Trash, FileText, DollarSign, Package, MapPin, Camera, Video, Image as ImageIcon, Plus } from 'lucide-react';
-import { useCallback } from 'react'
-import {
-    VideoPlayer,
-    VideoPlayerContent,
-    VideoPlayerControlBar,
-    VideoPlayerMuteButton,
-    VideoPlayerPlayButton,
-    VideoPlayerTimeRange,
-    VideoPlayerVolumeRange,
-} from '@/components/ui/shadcn-io/video-player';
+import { FileText, Package, MapPin, Camera, Image as ImageIcon, Plus } from 'lucide-react';
 import { uploadToCloudinary } from "@/lib/api/cloudinary"
-import { createProduct } from "@/lib/api/user/product";
 import { Spinner } from "@/components/ui/spinner"
 import { Separator } from "@/components/ui/separator"
-import { Badge } from "@/components/ui/badge";
+import { CldUploadWidget, CloudinaryUploadWidgetResults, CloudinaryUploadWidgetError } from "next-cloudinary";
+import { AspectRatio } from "@/components/ui/aspect-ratio"
+import { Media } from "@/components/media/media"
+import { MediaType } from "@/generated/prisma/client";
+
+import { api } from '@/trpc/react';
 
 export const CreateProductForm = () => {
     const form = useForm<CreateProductSchema>({
@@ -50,31 +41,29 @@ export const CreateProductForm = () => {
             price: "",
             quantity: "",
             pickupAddressId: "",
-            media: undefined,
+            media: [],
             description: "",
         },
         mode: "onChange"
     })
 
-    const media = form.watch("media");
+    const createProductMutation = api.user.product.createProduct.useMutation();
 
-    const handleDrop = (acceptedFiles: File[]) => {
-        form.setValue("media", acceptedFiles, { shouldValidate: true });
-    }
+    const media = useWatch({
+        control: form.control,
+        name: "media",
+    });
 
-    const handleRemoveMedia = useCallback((index: number) => {
-        const updatedMedia = [...(media || [])];
-        updatedMedia.splice(index, 1);
-        form.setValue("media", updatedMedia, { shouldValidate: true });
-    }, [media, form]);
 
-    const onSubmit = async (data: CreateProductSchema) => {
-        const response = await createProduct(data);
-        if (response.status === "success") {
-            toast.success("Product created successfully");
-        } else {
-            toast.error(response.message);
-        }
+    const onSubmit = (data: CreateProductSchema) => {
+        toast.promise(
+            createProductMutation.mutateAsync(data as CreateProductServerSide),
+            {
+                loading: "Creating product...",
+                success: "Product created successfully!",
+                error: (err) => `Error: ${err.message}`,
+            }
+        );
     }
 
     const uploader = async (file: File) => {
@@ -93,7 +82,7 @@ export const CreateProductForm = () => {
             </div>
 
             {/* Form Card */}
-            <Card>
+            <Card >
                 <CardContent className="p-6">
                     <Form {...form}>
                         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
@@ -229,6 +218,7 @@ export const CreateProductForm = () => {
                                     <h2 className="text-lg font-semibold">Product Media</h2>
                                 </div>
 
+
                                 <FormField
                                     control={form.control}
                                     name="media"
@@ -236,114 +226,69 @@ export const CreateProductForm = () => {
                                         <FormItem>
                                             <FormLabel>Images & Videos *</FormLabel>
                                             <FormControl>
-                                                <div className="border-2 border-dashed rounded-lg p-6">
-                                                    <Dropzone
-                                                        accept={{ 'image/*': [], 'video/*': [] }}
-                                                        maxFiles={5}
-                                                        maxSize={1024 * 1024 * 20}
-                                                        minSize={1024}
-                                                        onDrop={handleDrop}
-                                                        onError={(error) => {
-                                                            toast.error(error.message);
-                                                            console.error(error);
-                                                        }}
-                                                        src={field.value}
-                                                    >
-                                                        <DropzoneEmptyState />
-                                                        <DropzoneContent />
-                                                    </Dropzone>
-                                                </div>
+                                                <CldUploadWidget
+                                                    signatureEndpoint="/api/sign-cloudinary-params"
+                                                    onSuccess={(result: CloudinaryUploadWidgetResults) => {
+                                                        if (typeof result.info !== 'string' && result.info?.secure_url && result.info.resource_type) {
+                                                            field.onChange(field.value.push({
+                                                                url: result.info.secure_url,
+                                                                type: result.info.resource_type.toUpperCase() as MediaType,
+                                                            }) && field.value);
+                                                            console.log("field value", field.value);
+                                                            toast.success("Media uploaded successfully!");
+                                                        }
+                                                    }}
+                                                    onError={(error: CloudinaryUploadWidgetError) => {
+                                                        toast.error(`Image upload failed: ${error}`);
+                                                    }}
+                                                    uploadPreset="kisna-card"
+                                                    options={{
+                                                        maxFiles: 10,
+                                                        multiple: true,
+                                                        maxVideoFileSize: 50 * 1024 * 1024, // 50MB
+                                                        maxImageFileSize: 10 * 1024 * 1024, // 10MB
+                                                        maxFileSize: 50 * 1024 * 1024, // 50MB
+                                                        sources: ["local", "camera"],
+                                                        resourceType: "auto",
+                                                        folder: "kisna-card/products",
+                                                        clientAllowedFormats: ["jpg", "jpeg", "png", "mp4"]
+                                                    }}
+                                                >
+                                                    {({ open }) => (
+                                                        <Button type="button" onClick={() => open()} variant="outline" className="w-full cursor-pointer">
+                                                            <ImageIcon />
+                                                            Upload Photo
+                                                        </Button>
+                                                    )}
+                                                </CldUploadWidget>
                                             </FormControl>
                                             <FormDescription>
-                                                Upload up to 5 images or videos (max 20MB each).
+                                                {/* upload up to 10 images or videos, max video size 50MB, max image size 10MB. */}
+                                                Upload up to 10 images or videos. Max video size: 50MB, Max image size: 10MB.
                                             </FormDescription>
                                             <FormMessage />
                                         </FormItem>
                                     )}
                                 />
-
-                                {/* Media Preview */}
-                                {media && media.length > 0 && (
-                                    <div className="space-y-4">
-                                        <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                                            <h3 className="font-medium">Uploaded Files</h3>
-                                            <Badge variant="secondary">
-                                                {media.length} file{media.length > 1 ? 's' : ''}
-                                            </Badge>
-                                        </div>
-
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                            {media.map((file, index) => (
-                                                <div key={index} className="relative border rounded-lg overflow-hidden">
-                                                    {index === 0 && (
-                                                        <div className="absolute top-2 left-2 z-10">
-                                                            <Badge className="bg-blue-500">Primary</Badge>
-                                                        </div>
-                                                    )}
-
-                                                    <Button
-                                                        type="button"
-                                                        size="sm"
-                                                        variant="destructive"
-                                                        onClick={() => handleRemoveMedia(index)}
-                                                        className="absolute top-2 right-2 z-10 h-8 w-8 p-0"
-                                                    >
-                                                        <Trash className="h-4 w-4" />
-                                                    </Button>
-
-                                                    <div className="aspect-video bg-gray-100">
-                                                        {file.type.startsWith('video/') ? (
-                                                            <VideoPlayer className="w-full h-full">
-                                                                <VideoPlayerContent
-                                                                    muted
-                                                                    preload="metadata"
-                                                                    src={URL.createObjectURL(file)}
-                                                                    className="w-full h-full object-cover"
-                                                                />
-                                                                <VideoPlayerControlBar>
-                                                                    <VideoPlayerPlayButton />
-                                                                    <VideoPlayerTimeRange />
-                                                                    <VideoPlayerMuteButton />
-                                                                    <VideoPlayerVolumeRange />
-                                                                </VideoPlayerControlBar>
-                                                            </VideoPlayer>
-                                                        ) : (
-                                                            <ImageZoom>
-                                                                <Image
-                                                                    alt={`Product ${index + 1}`}
-                                                                    className="object-cover w-full h-full"
-                                                                    src={URL.createObjectURL(file)}
-                                                                    unoptimized
-                                                                    width={300}
-                                                                    height={200}
-                                                                />
-                                                            </ImageZoom>
-                                                        )}
-                                                    </div>
-
-                                                    <div className="p-3">
-                                                        <p className="text-sm font-medium truncate">{file.name}</p>
-                                                        <div className="flex items-center justify-between mt-1">
-                                                            <span className="text-xs text-gray-500">
-                                                                {(file.size / (1024 * 1024)).toFixed(1)} MB
-                                                            </span>
-                                                            <div className="flex items-center gap-1">
-                                                                {file.type.startsWith('video/') ? (
-                                                                    <Video className="w-3 h-3" />
-                                                                ) : (
-                                                                    <ImageIcon className="w-3 h-3" />
-                                                                )}
-                                                                <span className="text-xs">
-                                                                    {file.type.split('/')[1]?.toUpperCase()}
-                                                                </span>
-                                                            </div>
-                                                        </div>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    {media.map((file, index) => (
+                                        <div
+                                            key={index}
+                                            className="rounded-lg overflow-hidden"
+                                        >
+                                            <AspectRatio ratio={16 / 9}>
+                                                <div className="overflow-hidden">
+                                                    <div className="w-full h-full">
+                                                        <Media
+                                                            url={file.url}
+                                                            type={file.type}
+                                                        />
                                                     </div>
                                                 </div>
-                                            ))}
+                                            </AspectRatio>
                                         </div>
-                                    </div>
-                                )}
+                                    ))}
+                                </div>
                             </div>
 
                             <Separator />

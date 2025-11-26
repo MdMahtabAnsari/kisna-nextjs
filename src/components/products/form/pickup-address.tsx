@@ -10,10 +10,8 @@ import {
     ChoiceboxItemTitle,
 } from '@/components/ui/shadcn-io/choicebox';
 
-import { useQuery } from '@tanstack/react-query';
-import { getPickupAddresses } from '@/lib/api/address';
-import { PickupAddress } from '../../../../generated/prisma';
 import { Skeleton } from '@/components/ui/skeleton';
+import {api} from '@/trpc/react';
 
 interface PickupAddressFormProps {
     value: string;
@@ -22,11 +20,7 @@ interface PickupAddressFormProps {
 
 
 export const PickupAddressSelect = ({ value, onChange }: PickupAddressFormProps) => {
-    const { data, isPending, isError } = useQuery({
-        queryKey: ['pickupAddresses'],
-        queryFn: getPickupAddresses,
-        staleTime: 5 * 60 * 1000, // 5 minutes
-    });
+    const { data, isPending, isError } = api.user.address.getPickupAddresses.useQuery();
     if (isPending) {
         return <Skeleton className='h-10 w-full' />
     }
@@ -34,13 +28,13 @@ export const PickupAddressSelect = ({ value, onChange }: PickupAddressFormProps)
     if (isError) {
         return <div>Error fetching pickup addresses</div>
     }
-    if (!data || data.data.length === 0) {
+    if (!data || data.length === 0) {
         return <div>No pickup addresses found</div>;
     }
 
     return (
         <Choicebox value={value} onValueChange={onChange}>
-            {data.data.map((address: PickupAddress) => (
+            {data.map((address) => (
                 <ChoiceboxItem key={address.id} value={address.id}>
                     <ChoiceboxItemHeader>
                         <ChoiceboxItemTitle>

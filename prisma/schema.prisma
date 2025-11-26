@@ -6,13 +6,11 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  // url      = env("DATABASE_URL")
-  // directUrl = env("DIRECT_URL")
 }
 
 model User {
@@ -475,56 +473,34 @@ enum NegotiationStatus {
 }
 
 model Order {
-  id               String                @id @default(uuid())
-  userId           String
-  productId        String
-  product          Product               @relation("OrderProduct", fields: [productId], references: [id], onDelete: Cascade)
-  quantity         Int
-  price            Decimal               @db.Decimal(10, 2)
-  commissionId     String
-  commission       ProductCommission     @relation("OrderCommission", fields: [commissionId], references: [id], onDelete: Cascade)
-  commissionAmount Decimal               @db.Decimal(10, 2)
-  negociationId    String?
-  negotiation      NegotiationPrice?     @relation("OrderNegotiation", fields: [negociationId], references: [id], onDelete: Cascade)
-  user             User                  @relation("UserOrder", fields: [userId], references: [id], onDelete: Cascade)
-  addressId        String
-  address          DeliveryAddress       @relation("OrderDeliveryAddress", fields: [addressId], references: [id], onDelete: Cascade)
-  totalPrice       Decimal               @db.Decimal(10, 2)
-  statuses         OrderStatus[]         @relation("OrderStatus")
-  createdAt        DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
-  paymentDetails   OrderPaymentDetails[] @relation("paymentOrder")
-  productSnapshot  ProductSnapshot?      @relation("OrderProductSnapshot")
+  id                String                @id @default(uuid())
+  userId            String
+  productId         String
+  product           Product               @relation("OrderProduct", fields: [productId], references: [id], onDelete: Cascade)
+  quantity          Int
+  price             Decimal               @db.Decimal(10, 2)
+  commissionId      String
+  commission        ProductCommission     @relation("OrderCommission", fields: [commissionId], references: [id], onDelete: Cascade)
+  commissionAmount  Decimal               @db.Decimal(10, 2)
+  negociationId     String?
+  negotiation       NegotiationPrice?     @relation("OrderNegotiation", fields: [negociationId], references: [id], onDelete: Cascade)
+  user              User                  @relation("UserOrder", fields: [userId], references: [id], onDelete: Cascade)
+  addressId         String
+  address           DeliveryAddress       @relation("OrderDeliveryAddress", fields: [addressId], references: [id], onDelete: Cascade)
+  totalPrice        Decimal               @db.Decimal(10, 2)
+  statuses          OrderStatus[]         @relation("OrderStatus")
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  paymentDetails    OrderPaymentDetails[] @relation("paymentOrder")
+  productSnapShotId String
+  productSnapshot   ProductSnapshot       @relation("OrderProductSnapshot", fields: [productSnapShotId], references: [id], onDelete: Cascade)
+  addressSnapShotId String
+  addressSnapshot   DeliveryAddressSnapshot @relation("OrderDeliveryAddressSnapshot", fields: [addressSnapShotId], references: [id], onDelete: Cascade)
 }
 
-model ProductSnapshot {
-  id                      String                 @id @default(uuid())
-  orderId                 String                 @unique
-  order                   Order                  @relation("OrderProductSnapshot", fields: [orderId], references: [id], onDelete: Cascade)
-  productId               String
-  product                 Product                @relation("ProductSnapshot", fields: [productId], references: [id], onDelete: Cascade)
-  name                    String
-  price                   Decimal                @db.Decimal(10, 2)
-  quantity                Int
-  description             String
-  media                   ProductMediaSnapshot[] @relation("ProductSnapshotMedia")
-  pickupAddress           PickupAddressSnapshot? @relation("ProductSnapshotPickupAddress")
-  createdAt               DateTime               @default(now())
-  updatedAt               DateTime               @updatedAt
-}
 
-model ProductMediaSnapshot {
-  id        String    @id @default(uuid())
-  productId String
-  product   ProductSnapshot   @relation("ProductSnapshotMedia", fields: [productId], references: [id], onDelete: Cascade)
-  url       String
-  type      MediaType
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
-}
-
-model PickupAddressSnapshot {
-  id             String   @id @default(uuid())
+model DeliveryAddressSnapshot {
+  id             String            @id @default(uuid())
   address        String
   phone          String
   alternatePhone String?
@@ -532,11 +508,49 @@ model PickupAddressSnapshot {
   state          String
   zipCode        String
   country        String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  productId     String           @unique
-  product       ProductSnapshot  @relation("ProductSnapshotPickupAddress", fields: [productId], references: [id], onDelete: Cascade)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  orders         Order[]           @relation("OrderDeliveryAddressSnapshot")
+}
 
+model ProductSnapshot {
+  id              String                 @id @default(uuid())
+  productId       String
+  product         Product                @relation("ProductSnapshot", fields: [productId], references: [id], onDelete: Cascade)
+  name            String
+  price           Decimal                @db.Decimal(10, 2)
+  quantity        Int
+  description     String
+  media           ProductMediaSnapshot[] @relation("ProductSnapshotMedia")
+  pickupAddressId String
+  pickupAddress   PickupAddressSnapshot  @relation("ProductSnapshotPickupAddress", fields: [pickupAddressId], references: [id], onDelete: Cascade)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  orders          Order[]                @relation("OrderProductSnapshot")
+}
+
+model ProductMediaSnapshot {
+  id        String          @id @default(uuid())
+  productId String
+  product   ProductSnapshot @relation("ProductSnapshotMedia", fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  type      MediaType
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+}
+
+model PickupAddressSnapshot {
+  id             String            @id @default(uuid())
+  address        String
+  phone          String
+  alternatePhone String?
+  city           String
+  state          String
+  zipCode        String
+  country        String
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  products       ProductSnapshot[] @relation("ProductSnapshotPickupAddress")
 }
 
 model OrderPaymentDetails {

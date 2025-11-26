@@ -3,13 +3,13 @@ import {
     adminOrShopOwnerProcedure
 } from "@/server/api/trpc";
 import { cardNo } from "@/lib/schema/card";
+import {prisma} from "@/lib/db/prisma";
 
 export const cardRouter = router({
 
     isCardNoAvailable: adminOrShopOwnerProcedure
         .input(cardNo)
-        .query(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             try {
                 const card = await prisma.card.findFirst({
                     where: {
@@ -23,8 +23,7 @@ export const cardRouter = router({
             }
         }),
         getUsersWithoutActiveCardIdAndName: adminOrShopOwnerProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const users = await prisma.user.findMany({
                             where: {

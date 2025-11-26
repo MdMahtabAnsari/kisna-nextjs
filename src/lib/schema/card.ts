@@ -1,6 +1,6 @@
 import { z } from 'zod/v4'
 import { page, limit } from "@/lib/schema/page"
-import { CardType,CardStatus } from '../../../generated/prisma';
+import { CardType,CardStatus } from '@/generated/prisma/client';
 
 
 export const cardStatusEnum = z.enum(CardStatus);

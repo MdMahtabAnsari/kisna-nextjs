@@ -6,10 +6,10 @@ import { createPayment, rechargeFilter } from "@/lib/schema/recharge";
 import { razorpay } from "@/lib/payment/razorpay";
 import { startOfDay, endOfDay, subDays } from 'date-fns';
 import { PaginationSchema } from "@/lib/schema/page";
+import {prisma} from "@/lib/db/prisma";
 
 export const rechargeRouter = router({
     getAverageRechargeAmount: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalAmount = await prisma.payment.aggregate({
                 where: {
@@ -29,7 +29,6 @@ export const rechargeRouter = router({
         }
     }),
     getTotalRechargeAmount: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalAmount = await prisma.payment.aggregate({
                 where: {
@@ -49,7 +48,6 @@ export const rechargeRouter = router({
         }
     }),
     getRechargeCount: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalPayments = await prisma.payment.count({
                 where: {
@@ -65,7 +63,6 @@ export const rechargeRouter = router({
         }
     }),
     createPayment: userProcedure.input(createPayment).mutation(async ({ ctx, input }) => {
-        const prisma = ctx.prisma;
         const { cardNo, amount } = input;
         try {
             const card = await prisma.card.findUnique({
@@ -192,7 +189,6 @@ export const rechargeRouter = router({
     filteredRecharges: userProcedure
         .input(rechargeFilter)
         .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             const { identifier, page, limit, status, days } = input;
             try {
                 const pageInt = parseInt(page) || 1;
@@ -364,7 +360,6 @@ export const rechargeRouter = router({
             }
         }),
     getLastRecharge: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const lastRecharge = await prisma.payment.findFirst({
                 where: {

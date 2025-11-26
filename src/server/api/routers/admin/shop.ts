@@ -7,12 +7,12 @@ import { bussinessIdentifier, shopIdentifier, shopFilter, createShopSchema } fro
 import { PaginationSchema } from "@/lib/schema/page";
 import { startOfMonth } from 'date-fns'
 import { inferRouterOutputs } from "@trpc/server";
+import {prisma} from "@/lib/db/prisma";
 
 export const shopRouter = router({
     runShop: adminProcedure
         .input(id)
         .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             try {
                 const isShopExists = await prisma.shop.findUnique({ where: { id: input } });
                 if (!isShopExists) {
@@ -45,8 +45,7 @@ export const shopRouter = router({
         ),
     isBussinesDetailsAvailable: adminProcedure
         .input(bussinessIdentifier)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { gstNumber, licenseNumber } = input;
             try {
                 const shop = await prisma.shopBussinessDetail.findFirst({
@@ -65,8 +64,7 @@ export const shopRouter = router({
         }),
     isShopAvailable: adminProcedure
         .input(shopIdentifier)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { email, phone } = input;
             try {
                 const shop = await prisma.shop.findFirst({
@@ -85,8 +83,7 @@ export const shopRouter = router({
         }),
     filterShops: adminProcedure
         .input(shopFilter)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { identifier, page, limit } = input;
             const pageInt = page ? parseInt(page) : 1;
             const limitInt = limit ? parseInt(limit) : 10;
@@ -161,8 +158,7 @@ export const shopRouter = router({
         }),
     createShop: adminProcedure
         .input(createShopSchema)
-        .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .mutation(async ({ input,ctx}) => {
             const { name, address, phone, email, description, ownerId, categoryId, gstNumber, licenseNumber, photo } = input;
             try {
                 const newShop = await prisma.shop.create({
@@ -238,8 +234,8 @@ export const shopRouter = router({
             }
         }),
     getRunningShopCount: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
+
             try {
                 const count = await prisma.shop.count({
                     where: {
@@ -253,8 +249,7 @@ export const shopRouter = router({
             }
         }),
     getThisMonthShopCount: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             const now = new Date();
             const thisMonthStart = startOfMonth(now);
             try {
@@ -275,8 +270,7 @@ export const shopRouter = router({
         }),
     closeShop: adminProcedure
         .input(id)
-        .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .mutation(async ({ input, ctx }) => {
             try {
                 const isShopExists = await prisma.shop.findUnique({ where: { id: input } });
                 if (!isShopExists) {
@@ -308,8 +302,7 @@ export const shopRouter = router({
         }),
     getShopIdAndNameById: adminProcedure
         .input(id)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             try {
                 const shop = await prisma.shop.findUnique({
                     where: { id: input },
@@ -325,8 +318,7 @@ export const shopRouter = router({
             }
         }),
     getRunningShopsIdAndName: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const shops = await prisma.shop.findMany({
                     where: { status: "RUNNING" },
@@ -342,8 +334,7 @@ export const shopRouter = router({
             }
         }),
     getShopOwnersIdAndName: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const users = await prisma.user.findMany({
                     where: {
@@ -366,8 +357,7 @@ export const shopRouter = router({
             }
         }),
     getShopsIdAndName: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const shops = await prisma.shop.findMany({
                     select: {

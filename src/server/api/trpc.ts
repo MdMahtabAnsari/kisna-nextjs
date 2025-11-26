@@ -13,7 +13,6 @@ import { ZodError } from "zod";
 
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/options";
-import {prisma} from "@/lib/db/prisma";
 import {z} from "zod/v4";
 
 
@@ -22,7 +21,6 @@ export const createContext = async (opts: { headers: Headers }) => {
 
     return {
         session,
-        prisma,
         ...opts,
     };
 };

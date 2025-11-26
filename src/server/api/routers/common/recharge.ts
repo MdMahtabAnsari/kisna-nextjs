@@ -9,13 +9,13 @@ import { render } from "@react-email/components";
 import { RechargeEmail } from '../../../../../emails/recharge';
 import { createHmac } from "crypto";
 import { verifyPayment } from "@/lib/schema/recharge";
+import {prisma} from "@/lib/db/prisma";
 
 
 export const rechargeRouter = router({
     getExchangeRate: protectedProcedure
         .input(cardTypeEnum)
-        .query(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             try {
                 const rate = await prisma.rechargeExchangeRate.findFirst({
                     where: {
@@ -39,8 +39,7 @@ export const rechargeRouter = router({
         }),
     verifyPayment: protectedProcedure
         .input(verifyPayment)
-        .mutation(async ({ input, ctx }) => {
-            const prisma = ctx.prisma;
+        .mutation(async ({ input }) => {
             const { orderId, paymentId, signature } = input;
             try {
                 const secretKey = process.env.RAZORPAY_KEY_SECRET;

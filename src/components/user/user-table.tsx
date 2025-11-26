@@ -6,7 +6,7 @@ import { UserFilter } from '@/components/user/user-filter'
 import { UserTableContent } from '@/components/user/user-table-content'
 import { EmptyState } from '@/components/card/empty-state'
 import { PaginationComponent } from '@/components/page/pagination'
-import { Role,UserStatus } from '../../../generated/prisma'
+import { Role,UserStatus } from '@/generated/prisma/client'
 import { useDebounceCallback } from 'usehooks-ts'
 import { toast } from "sonner";
 import { Button } from '@/components/ui/button'

@@ -3,10 +3,10 @@ import {
     userProcedure
 } from "@/server/api/trpc";
 import { inferRouterOutputs } from "@trpc/server";
+import {prisma} from "@/lib/db/prisma";
 
 export const cardRouter = router({
     getCardInformation: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const card = await prisma.card.findFirst({
                 where: {

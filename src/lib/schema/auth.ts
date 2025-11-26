@@ -1,5 +1,5 @@
 import {z} from "zod/v4";
-import {Role as RolePrisma, UserStatus as UserStatusPrisma} from "../../../generated/prisma";
+import {Role as RolePrisma, UserStatus as UserStatusPrisma} from "@/generated/prisma/client";
 import { emailSchema } from "./common/common";
 export const userStatus = z.enum(UserStatusPrisma,{error: "Invalid user status"});
 export type UserStatus = z.infer<typeof userStatus>;

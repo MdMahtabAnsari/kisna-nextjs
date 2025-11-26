@@ -14,12 +14,12 @@ import { customAlphabet } from 'nanoid';
 import { startOfMonth, subMonths, endOfMonth } from 'date-fns'
 import { PaginationSchema } from "@/lib/schema/page";
 import { RejectCardEmail } from '../../../../../emails/reject-card';
+import {prisma} from "@/lib/db/prisma";
 
 export const cardRouter = router({
     approveCard: adminProcedure
         .input(id)
-        .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .mutation(async ({input,ctx }) => {
 
             try {
                 const isCardExists = await prisma.card.findUnique({ where: { id: input } });
@@ -98,7 +98,6 @@ export const cardRouter = router({
     createCard: adminProcedure
         .input(createCardSchema)
         .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             const { shopId, userId, points, type, cardNo } = input;
             try {
                 const isCardNoExists = await prisma.card.findUnique({
@@ -209,8 +208,7 @@ export const cardRouter = router({
             }
         }),
     getActiveCardStatistics: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const now = new Date();
                 const thisMonthStart = startOfMonth(now);
@@ -254,8 +252,7 @@ export const cardRouter = router({
         }),
     filterCardCountByStatus: adminProcedure
         .input(cardStatusFilter)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { status } = input;
             try {
 
@@ -271,8 +268,7 @@ export const cardRouter = router({
             }
         }),
     getDummyCards: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const cards = await prisma.card.findMany({
                     where: {
@@ -294,8 +290,7 @@ export const cardRouter = router({
         }),
     filterCards: adminProcedure
         .input(cardFilter)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { identifier, status, page, limit } = input;
             const pageInt = page ? parseInt(page) : 1;
             const limitInt = limit ? parseInt(limit) : 10;
@@ -407,8 +402,7 @@ export const cardRouter = router({
         }),
     getCardInformations: adminProcedure
         .input(cardNoObj)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { cardNo } = input;
             try {
                 const card = await prisma.card.findUnique({
@@ -443,7 +437,6 @@ export const cardRouter = router({
     rejectCard: adminProcedure
         .input(id)
         .mutation(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
             try {
                 const isCardExists = await prisma.card.findUnique({ where: { id: input } });
                 if (!isCardExists) {
@@ -510,8 +503,7 @@ export const cardRouter = router({
             }
         }),
     getActiveUsersWithoutCard: adminProcedure
-        .query(async ({ ctx }) => {
-            const prisma = ctx.prisma;
+        .query(async () => {
             try {
                 const users = await prisma.user.findMany({
                     where: {
@@ -541,8 +533,7 @@ export const cardRouter = router({
         }),
     pendingCards: adminProcedure
         .input(cardPendingSchema)
-        .query(async ({ ctx, input }) => {
-            const prisma = ctx.prisma;
+        .query(async ({ input }) => {
             const { identifier, page, limit } = input;
             const pageInt = page ? parseInt(page) : 1;
             const limitInt = limit ? parseInt(limit) : 10;

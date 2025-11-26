@@ -3,11 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Check, X, Clock } from "lucide-react";
-import { NegotiationWithUser } from "@/lib/schema/api-response/user/product";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NegotiationRouterOutputs } from "@/server/api/routers/user/negotiation";
 
 export interface NegotiationCardProps {
-    negotiation: NegotiationWithUser;
+    negotiation: NegotiationRouterOutputs['getNegotiationsByProductId']['negotiations'][number];
     isOwner: boolean;
     onAccept?: (id: string) => void;
     onReject?: (id: string) => void;
@@ -21,7 +21,7 @@ export function NegotiationCard({
     onReject,
     onCancel,
 }: NegotiationCardProps) {
-    const total = Number(negotiation.proposedPrice) * Number(negotiation.quantity);
+    const total = negotiation.proposedPrice * negotiation.quantity;
 
     const getStatusBadge = (status: string) => {
         switch (status) {

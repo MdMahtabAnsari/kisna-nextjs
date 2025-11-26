@@ -6,10 +6,10 @@ import { startOfWeek, endOfWeek, startOfDay, endOfDay, subDays, startOfMonth, su
 import { transectionFilter } from "@/lib/schema/transection";
 import { PaginationSchema } from "@/lib/schema/page";
 import { inferRouterOutputs } from "@trpc/server";
+import {prisma} from "@/lib/db/prisma";
 
 export const transactionRouter = router({
     averageTransactionAmount: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalPayment = await prisma.transaction.aggregate({
                 where: {
@@ -30,7 +30,6 @@ export const transactionRouter = router({
         }
     }),
     getTotalTransactionCount: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const totalTransactions = await prisma.transaction.count({
                 where: {
@@ -57,7 +56,6 @@ export const transactionRouter = router({
         }
     }),
     filteredTransactions: userProcedure.input(transectionFilter).query(async ({ ctx, input }) => {
-        const prisma = ctx.prisma;
         const { identifier, page, limit, status, days } = input;
         try {
             const pageInt = Number(page) || 1;
@@ -227,7 +225,6 @@ export const transactionRouter = router({
         }
     }),
     spentStatistics: userProcedure.query(async ({ ctx }) => {
-        const prisma = ctx.prisma;
         try {
             const now = new Date();
             const thisMonthStart = startOfMonth(now);
