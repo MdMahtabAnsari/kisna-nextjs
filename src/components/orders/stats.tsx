@@ -16,7 +16,7 @@ export function Stats() {
             {
                 !totalOrderLoading && !totalOrderError ? (
                     <StatsCard
-                        title="Total Transaction"
+                        title="Total Orders"
                         value={totalOrder}
                         icon={<ListOrdered />}
                     />
