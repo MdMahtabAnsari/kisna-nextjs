@@ -8,6 +8,7 @@ import { PaymentProvider } from "@/components/providers/payment-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 // import { QueryProvider } from "@/components/providers/query-provider";
 import { TRPCReactProvider } from "@/trpc/react";
+import { Analytics } from '@vercel/analytics/next';
 
 const inter = Inter({
   subsets: ["latin"],
@@ -44,6 +45,7 @@ export default function RootLayout({
                     },
                   }}
                 />
+                <Analytics />
               </PaymentProvider>
             </TooltipProvider>
           </TRPCReactProvider>
