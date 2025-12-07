@@ -8,6 +8,7 @@ import { startOfDay, endOfDay, subDays } from 'date-fns';
 import {prisma} from "@/lib/db/prisma";
 import { inferRouterOutputs } from "@trpc/server";
 import { TRPCError } from "@trpc/server";
+import { id } from "@/lib/schema/common";
 
 export const orderRouter = router({
     filteredOrders: userProcedure.input(orderFilter).query(async ({ input, ctx }) => {
@@ -99,7 +100,10 @@ export const orderRouter = router({
                 },
                 include: {
                     product: true,
-                    statuses: true,
+                    statuses: {
+                        orderBy: { createdAt: 'asc' },
+                        where: { isCurrent: true }
+                    },
                     user: { omit: { password: true } },
                     productSnapshot: true,
                 },
@@ -160,6 +164,51 @@ export const orderRouter = router({
             });
         } catch (error) {
             console.error("Error retrieving order count by status:", error);
+            throw error;
+        }
+    }),
+
+    getOrderById: userProcedure.input(id).query(async ({ input, ctx }) => {
+        const orderId = input;
+        try {
+            const userId = ctx.session!.user.id as string;
+            const order = await prisma.order.findFirst({
+                where: {
+                    id: orderId,
+                    product: {
+                        userId: userId,
+                    }
+                },
+                include: {
+                    product: true,
+                    statuses: {
+                        orderBy: { createdAt: 'asc' },
+                        include:{
+                            media:true
+                        }
+                    },
+                    user: { omit: { password: true } },
+                    productSnapshot: {
+                        include: {
+                            media: true,
+                            pickupAddress: true,
+                        }
+                    },
+                    addressSnapshot: true,
+                    address: true,
+                    negotiation: true,
+                    commission: true,
+                },
+            });
+            if(!order){
+                throw new TRPCError({
+                    code: 'NOT_FOUND',
+                    message: 'Order not found',
+                });
+            }
+            return order;
+        } catch (error) {
+            console.error("Error retrieving order by ID:", error);
             throw error;
         }
     }),

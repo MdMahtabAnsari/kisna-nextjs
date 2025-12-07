@@ -6,6 +6,7 @@ import {productRouter} from "@/server/api/routers/user/product";
 import {negotiationRouter} from "@/server/api/routers/user/negotiation";
 import { addressRouter } from "@/server/api/routers/user/address";
 import { orderRouter } from "@/server/api/routers/user/order";
+import { orderStatusRouter } from "@/server/api/routers/user/order-status";
 
 
 export const userRouter = router({
@@ -16,4 +17,5 @@ export const userRouter = router({
     negotiation: negotiationRouter,
     address: addressRouter,
     order: orderRouter,
+    orderStatus: orderStatusRouter
 });
