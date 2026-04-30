@@ -1,59 +1,45 @@
 import {z} from 'zod/v4';
-import { Content } from '@tiptap/react';
+import { Content, isActive } from '@tiptap/react';
 import { id } from './common';
-import { MediaType } from '@/generated/prisma/client';
-import { pageLimitSchema } from './page';
+import { MediaType,DimensionUnit,WeightUnit,UnitType } from '@/generated/prisma/client';
 
 export const productMedia = z.object({
     url: z.url(),
     type:z.enum(MediaType),
 });
 
+export const productSupplier = z.object({
+    supplierId: id,
+    costPrice: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid cost price format"),
+    salePrice: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid sale price format"),
+    isActive: z.boolean(),
+    
+});
+
+export const createDimension = z.object({
+    length: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid length format"),
+    width: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid width format"),
+    height: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid height format"),
+    weight: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid weight format"),
+    dimensionUnit: z.enum(DimensionUnit),
+    weightUnit: z.enum(WeightUnit),
+});
+
 export const createProductSchema = z.object({
     name: z.string().min(5, "Product name is required").max(500, "Product name must be at most 500 characters"),
+    sku: z.string().min(3, "SKU is required").max(100, "SKU must be at most 100 characters"),
     description: z.custom<Content>(),
-    price:z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid price format"),
-    quantity: z.string().regex(/^\d+$/, "Quantity must be a valid integer"),
-    pickupAddressId:id,
+    unitType: z.enum(UnitType),
+    unitValue: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid unit value format"),
     media: z.array(productMedia).min(1, "At least one media item is required").max(10, "A maximum of 10 media items are allowed"),
+    dimension: createDimension,
+    categoryId: id,
+    brandId:id,
+    manufacturerId:id,
+    suppliers: z.array(productSupplier).min(1, "At least one supplier is required"),
+    mrp: z.string().regex(/^\d+(\.\d{1,2})?$/, "Invalid MRP format"),
 });
 
-
-
-export type CreateProductSchema = z.infer<typeof createProductSchema>;
-
-export const createProductServerSideSchema = createProductSchema.omit({
-    description: true,
-}).extend({
-    description: z.string().min(20, "Description is required").max(5000, "Description must be at most 5000 characters"),
+export const createProductBackendSchema = createProductSchema.omit({description:true}).extend({
+    description: z.string(),
 });
-
-export type CreateProductServerSide = z.infer<typeof createProductServerSideSchema>;
-
-export const productWithPageLimitParams = pageLimitSchema.extend({
-    productId: id,
-});
-
-export type ProductWithPageLimitParams = z.infer<typeof productWithPageLimitParams>;
-
-
-export const productFilter = pageLimitSchema.extend({
-    indentifier: z.string().optional(),
-});
-
-export type ProductFilter = z.infer<typeof productFilter>;
-
-export const editProductSchema = createProductSchema.partial().extend({
-    id: id,
-});
-
-export type EditProductSchema = z.infer<typeof editProductSchema>;
-
-export const editProductServerSideSchema = createProductServerSideSchema.partial().extend({
-    id: id,
-});
-
-export type EditProductServerSide = z.infer<typeof editProductServerSideSchema>;
-
-
-

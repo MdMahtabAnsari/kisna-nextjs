@@ -54,19 +54,24 @@ model User {
   address   Address? @relation("UserAddress", fields: [addressId], references: [id], onDelete: Cascade)
 
   // Relations
-  shop              Shop?
-  card              Card[]        @relation("UserCard")
-  cardCreatedBy     Card[]        @relation("CardCreatedBy")
-  cardApprovedBy    Card[]        @relation("CardApprovedBy")
-  documents         Document[]    @relation("UserDocument")
-  logs              Log[]         @relation("UserLog")
-  otp               OTP[]         @relation("OTPUser")
-  recharges         Recharge[]    @relation("RechargePerformedBy")
-  transactions      Transaction[] @relation("TransactionUser")
-  emailVerified     DateTime?
-  suppliersCreated  Supplier[]    @relation("SupplierCreatedBy")
-  suppliersApproved Supplier[]    @relation("SupplierApprovedBy")
-  warehousesManaged Warehouse[]   @relation("WarehouseManagedBy")
+  shop                Shop?
+  card                Card[]               @relation("UserCard")
+  cardCreatedBy       Card[]               @relation("CardCreatedBy")
+  cardApprovedBy      Card[]               @relation("CardApprovedBy")
+  documents           Document[]           @relation("UserDocument")
+  logs                Log[]                @relation("UserLog")
+  otp                 OTP[]                @relation("OTPUser")
+  recharges           Recharge[]           @relation("RechargePerformedBy")
+  transactions        Transaction[]        @relation("TransactionUser")
+  emailVerified       DateTime?
+  suppliersCreated    Supplier[]           @relation("SupplierCreatedBy")
+  suppliersApproved   Supplier[]           @relation("SupplierApprovedBy")
+  warehousesManaged   Warehouse[]          @relation("WarehouseManagedBy")
+  cardDiscounts       CardDiscount[]       @relation("CardDiscountCreatedBy")
+  categoryCommissions CategoryCommission[] @relation("CategoryCommissionCreatedBy")
+  products            Product[]            @relation("ProductCreatedBy")
+  warehousesCreated   Warehouse[]          @relation("WarehouseCreatedBy")
+  warehousesApproved  Warehouse[]          @relation("WarehouseApprovedBy")
 
   @@index([email])
   @@index([status])
@@ -213,15 +218,16 @@ model Shop {
   categoryId String
   category   ShopCategory @relation("ShopCategory", fields: [categoryId], references: [id], onDelete: Cascade)
 
-  businessDetails ShopBussinessDetail? @relation("ShopBussinessDetail")
-  workingDays     ShopWorkingDay[]     @relation("ShopWorkingDay")
-  workingHours    ShopWorkingHour[]    @relation("ShopWorkingHour")
-  cards           Card[]               @relation("ShopCard")
-  rechargeRecords Recharge[]           @relation("RechargePerformedInShop")
-  transactions    Transaction[]        @relation("TransactionShop")
-  transfersFrom   Transfer[]           @relation("TransferFromShop")
-  transfersTo     Transfer[]           @relation("TransferToShop")
-  inventory       ShopInventory[]      @relation("ShopInventory")
+  stateGstId      String
+  stateGst        StateGst          @relation("ShopStateGst", fields: [stateGstId], references: [id], onDelete: Cascade)
+  workingDays     ShopWorkingDay[]  @relation("ShopWorkingDay")
+  workingHours    ShopWorkingHour[] @relation("ShopWorkingHour")
+  cards           Card[]            @relation("ShopCard")
+  rechargeRecords Recharge[]        @relation("RechargePerformedInShop")
+  transactions    Transaction[]     @relation("TransactionShop")
+  transfersFrom   Transfer[]        @relation("TransferFromShop")
+  transfersTo     Transfer[]        @relation("TransferToShop")
+  inventory       ShopInventory[]   @relation("ShopInventory")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -246,15 +252,13 @@ model ShopCategory {
   updatedAt DateTime @updatedAt
 }
 
-model ShopBussinessDetail {
-  id            String  @id @default(uuid())
-  shopId        String  @unique
-  shop          Shop    @relation("ShopBussinessDetail", fields: [shopId], references: [id], onDelete: Cascade)
-  gstNumber     String? @unique
-  licenseNumber String? @unique
-
+model StateGst {
+  id        String   @id @default(uuid())
+  state     String   @unique
+  gstNumber String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  shops     Shop[]   @relation("ShopStateGst")
 }
 
 model ShopWorkingDay {
@@ -305,7 +309,6 @@ model Card {
   cardNumber String   @unique
   cardHolder String
   expiryDate DateTime
-  // SECURITY: CVV removed — CVVs must never be stored (PCI-DSS violation)
   shopId     String
   shop       Shop     @relation("ShopCard", fields: [shopId], references: [id], onDelete: Cascade)
 
@@ -345,6 +348,19 @@ enum CardType {
   STANDARD
   PREMIUM
   VIP
+}
+
+model CardDiscount {
+  id           String         @id @default(uuid())
+  cardType     CardType
+  type         CommissionType
+  amount       Decimal        @db.Decimal(10, 2)
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  transactions Transaction[]  @relation("CardDiscount")
+  createdById  String
+  createdBy    User           @relation("CardDiscountCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
 }
 
 enum CardStatus {
@@ -447,6 +463,9 @@ model Transaction {
   totalAmount      Decimal           @db.Decimal(10, 2)
   totalPoints      Decimal           @db.Decimal(10, 2)
   commissionAmount Decimal           @db.Decimal(10, 2)
+  discountAmount   Decimal           @db.Decimal(10, 2)
+  cardDiscountId   String?
+  cardDiscount     CardDiscount?     @relation("CardDiscount", fields: [cardDiscountId], references: [id], onDelete: Cascade)
   shopId           String
   shop             Shop              @relation("TransactionShop", fields: [shopId], references: [id], onDelete: Cascade)
   status           TransactionStatus @default(PENDING)
@@ -672,6 +691,10 @@ model Warehouse {
   transferToWarehouse   Transfer[]           @relation("TransferToWarehouse")
   returns               PurchaseReturn[]     @relation("PurchaseReturnWarehouse")
   status                WarehouseStatus      @default(ACTIVE)
+  createdById           String
+  createdBy             User                 @relation("WarehouseCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+  approvedById          String?
+  approvedBy            User?                @relation("WarehouseApprovedBy", fields: [approvedById], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -679,6 +702,8 @@ model Warehouse {
   @@index([managedById])
   @@index([addressId])
   @@index([deletedAt])
+  @@index([createdById])
+  @@index([approvedById])
 }
 
 enum WarehouseStatus {
@@ -696,11 +721,13 @@ model Product {
   id          String    @id @default(uuid())
   name        String
   sku         String    @unique
-  description String?
+  description String
   unitType    UnitType
   unitValue   Decimal   @db.Decimal(10, 2)
   // Soft delete
   deletedAt   DateTime?
+
+  mrp Decimal @db.Decimal(10, 2)
 
   categoryId     String
   category       Category     @relation("ProductCategory", fields: [categoryId], references: [id], onDelete: Cascade)
@@ -717,14 +744,44 @@ model Product {
   media                ProductMedia[]       @relation("ProductMedia")
   transactions         TransactionItem[]    @relation("TransactionItemProduct")
   returns              PurchaseReturnItem[] @relation("PurchaseReturnItemProduct")
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  dimensionId          String
+  dimension            Dimension            @relation("ProductDimension", fields: [dimensionId], references: [id], onDelete: Cascade)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  createdById          String
+  createdBy            User                 @relation("ProductCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([categoryId])
   @@index([brandId])
   @@index([manufacturerId])
   @@index([deletedAt])
+}
+
+model Dimension {
+  id            String        @id @default(uuid())
+  dimensionUnit DimensionUnit
+  length        Decimal       @db.Decimal(10, 2)
+  width         Decimal       @db.Decimal(10, 2)
+  height        Decimal       @db.Decimal(10, 2)
+  weightUnit    WeightUnit
+  weight        Decimal       @db.Decimal(10, 2)
+  product       Product[]     @relation("ProductDimension")
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+enum DimensionUnit {
+  CENTIMETER
+  METER
+  INCH
+  FOOT
+}
+
+enum WeightUnit {
+  GRAM
+  KILOGRAM
+  POUND
+  OUNCE
 }
 
 model ProductMedia {
@@ -750,13 +807,16 @@ model ProductSupplier {
   supplier   Supplier @relation("ProductSupplier", fields: [supplierId], references: [id], onDelete: Cascade)
   costPrice  Decimal  @db.Decimal(10, 2)
   salePrice  Decimal  @db.Decimal(10, 2)
+  isActive   Boolean  @default(true)
+
+  purchaseItems PurchaseItem[] @relation("PurchaseItemProductSupplier")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([productId, supplierId])
   @@index([productId])
   @@index([supplierId])
+  @@index([isActive])
 }
 
 enum UnitType {
@@ -806,15 +866,18 @@ model Manufacturer {
 
 model CategoryCommission {
   id         String         @id @default(uuid())
-  categoryId String         @unique
+  categoryId String
   category   Category       @relation("CategoryCommission", fields: [categoryId], references: [id], onDelete: Cascade)
   type       CommissionType
   amount     Decimal        @db.Decimal(10, 2)
+  isActive   Boolean        @default(true)
 
   transactions TransactionItem[] @relation("CategoryCommission")
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String
+  createdBy   User     @relation("CategoryCommissionCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
 
   @@index([categoryId])
 }
@@ -855,16 +918,18 @@ model Purchase {
 }
 
 model PurchaseItem {
-  id               String   @id @default(uuid())
-  purchaseId       String
-  purchase         Purchase @relation("PurchaseItem", fields: [purchaseId], references: [id], onDelete: Cascade)
-  productId        String
-  product          Product  @relation("PurchaseItemProduct", fields: [productId], references: [id], onDelete: Cascade)
-  quantity         Int
-  receivedQuantity Int      @default(0)
-  damageQuantity   Int      @default(0)
-  costPrice        Decimal  @db.Decimal(10, 2)
-  salePrice        Decimal  @db.Decimal(10, 2)
+  id                String          @id @default(uuid())
+  purchaseId        String
+  productSupplierId String
+  productSupplier   ProductSupplier @relation("PurchaseItemProductSupplier", fields: [productSupplierId], references: [id], onDelete: Cascade)
+  purchase          Purchase        @relation("PurchaseItem", fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId         String
+  product           Product         @relation("PurchaseItemProduct", fields: [productId], references: [id], onDelete: Cascade)
+  quantity          Int
+  receivedQuantity  Int             @default(0)
+  damageQuantity    Int             @default(0)
+  costPrice         Decimal         @db.Decimal(10, 2)
+  salePrice         Decimal         @db.Decimal(10, 2)
 
   @@index([purchaseId])
   @@index([productId])
@@ -986,6 +1051,7 @@ model WarehouseBatch {
   salePrice        Decimal            @db.Decimal(10, 2)
   createdAt        DateTime           @default(now())
   updatedAt        DateTime           @updatedAt
+
   @@index([purchaseId])
   @@index([inventoryId])
 }
@@ -1134,6 +1200,7 @@ model ShopBatch {
   salePrice        Decimal       @db.Decimal(10, 2)
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
+
   @@index([purchaseId])
   @@index([inventoryId])
 }
